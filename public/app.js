@@ -490,7 +490,15 @@ function setCheckStatus(id, checkbox) {
   document.querySelector('#lesson-status').textContent = `${checked + Number(Boolean(entry.quiz.length))}/${total} mục đã xong`;
 }
 
-window.addEventListener('hashchange', () => render(true));
+window.addEventListener('hashchange', () => {
+  const key = readOpeningKey();
+  if (key) {
+    openingKey = key;
+    void loadWorkspace();
+  } else {
+    render(true);
+  }
+});
 document.addEventListener('input', event => {
   const element = event.target;
   if (element.id === 'word-search') {
@@ -666,14 +674,22 @@ document.querySelector('.skip').addEventListener('click', event => {
   event.preventDefault();
   main.focus();
 });
-const openingKey = location.hash.match(/^#mo\/([0-9a-f]{64})$/)?.[1];
-if (openingKey) history.replaceState(null, '', location.pathname + location.search);
+function readOpeningKey() {
+  const key = location.hash.match(/^#mo\/([0-9a-f]{64})$/)?.[1];
+  if (key) history.replaceState(null, '', location.pathname + location.search);
+  return key;
+}
+
+let openingKey = readOpeningKey();
+
+async function loadWorkspace() {
+  await progress.load(openingKey);
+  if (!progress.ready || route().quiz) render(route().quiz);
+}
 
 retryProgress.addEventListener('click', () => {
   if (progress.ready) void progress.flush();
-  else void progress.load(openingKey);
+  else void loadWorkspace();
 });
 
-void progress.load(openingKey).then(() => {
-  if (!progress.ready) render(route().quiz);
-});
+void loadWorkspace();
