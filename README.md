@@ -21,11 +21,11 @@ Mở [localhost:4173](http://127.0.0.1:4173). SPA dùng ES modules và chạy qu
 - Trang đầu mở buổi tiếp theo của tuần 1. Điểm danh, mở từng bước theo thứ tự, làm test cuối buổi và ghi lại lỗi cần ôn. Dùng **Lộ trình** để xem các tuần hoặc mở lại một buổi.
 - Điểm danh tạo lịch ôn +1, +3, +7, +14 và +30 ngày. Mở **Tiến độ** để luyện lại và đánh dấu từng mốc.
 - Trong **Phỏng vấn**, trả lời từng câu, xem mẫu rồi tự chấm. Với bản ghi, tải xuống trước khi rời câu hỏi để lưu audio. Điểm trôi chảy chỉ dùng khi có bài nói.
-- Tiến độ được lưu ngay trên trình duyệt. Trong **Tiến độ → Đồng bộ tiến độ**, nhập mã riêng để đồng bộ lên Supabase rồi dùng cùng mã trên thiết bị khác. **Xuất bản sao** lưu tệp JSON riêng. Audio vẫn tải xuống trong phần luyện nói.
+- Mở app bằng liên kết riêng một lần để trình duyệt có quyền vào workspace cá nhân. Tiến độ ghi trực tiếp vào Supabase. Audio tải xuống trong phần luyện nói.
 - Nội dung lộ trình nằm trong `public/roadmap.js`. Bài giảng, bài tập, từ vựng, test và nguồn đã xác minh của tuần 1 nằm trong `public/week1.js`.
 
-## Cấu hình đồng bộ
+## Cấu hình lưu tiến độ
 
 Chạy `db/progress.sql` bằng quyền quản trị. Đặt mật khẩu cho role `itnihongo_app` và cấu hình `DATABASE_URL` trên Vercel bằng kết nối **Transaction pooler** của Supabase (cổng 6543) với role này. Đặt `DATABASE_CA_CERT` thành nội dung PEM của chứng chỉ CA Supabase. Giữ cả hai biến ở phía máy chủ.
 
-Cấp mã đồng bộ bằng cách tạo một mã hex ngẫu nhiên 64 ký tự, sau đó thêm một hàng vào `itnihongo.progress` với `key_hash` là SHA-256 của mã và `snapshot` là `{"version":1,"days":{},"words":{},"reviews":{},"interviews":{}}`. Gửi mã riêng cho người học. Hàm đồng bộ chỉ đọc và cập nhật các hàng đã được cấp.
+Cấp liên kết riêng bằng cách tạo một mã hex ngẫu nhiên 64 ký tự, sau đó thêm một hàng vào `itnihongo.progress` với `key_hash` là SHA-256 của mã và `snapshot` là `{"version":1,"days":{},"words":{},"reviews":{},"interviews":{}}`. Dùng mã ở cuối liên kết dạng `https://itjp.vercel.app/#mo/<mã>`. Khi mở lần đầu, app thiết lập cookie truy cập. Hàm tiến độ chỉ đọc và cập nhật các hàng đã được cấp.

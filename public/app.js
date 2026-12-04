@@ -1,4 +1,4 @@
-import { createProgressSync } from './sync.js';
+import { createProgressStore } from './progress.js';
 import { phases, roadmap, weeksPerMonth } from './roadmap.js';
 import { days, mastery, resources, rubric, verifiedOn, vocabulary } from './week1.js';
 
@@ -25,7 +25,6 @@ const titles = {
   lesson: 'Buổi học', roadmap: 'Lộ trình', vocabulary: 'Từ vựng', interview: 'Phỏng vấn', progress: 'Tiến độ',
 };
 const intervals = [1, 3, 7, 14, 30];
-const storageKey = 'itnihongo.progress.v1';
 const blank = () => ({ version: 1, days: {}, words: {}, reviews: {}, interviews: {} });
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const own = (object, key) => Object.hasOwn(object, key) ? object[key] : undefined;
@@ -43,10 +42,10 @@ const plusDays = (value, count) => {
   return date.toISOString().slice(0, 10);
 };
 
-function validatedBackup(input) {
+function validatedProgress(input) {
   if (!record(input) || input.version !== 1 ||
       !['days', 'words', 'reviews', 'interviews'].every(key => record(input[key]))) {
-    throw new Error('Tệp sao lưu cần đúng định dạng IT日本語, phiên bản 1.');
+    throw new Error('Dữ liệu tiến độ có định dạng không hợp lệ.');
   }
   const clean = blank();
   days.forEach((day, id) => {
@@ -92,14 +91,7 @@ function validatedBackup(input) {
   return clean;
 }
 
-let loadWarning = '';
 let state = blank();
-try {
-  const stored = localStorage.getItem(storageKey);
-  if (stored) state = validatedBackup(JSON.parse(stored));
-} catch {
-  loadWarning = 'Không đọc được tiến độ đã lưu. Bạn có thể khôi phục từ tệp sao lưu.';
-}
 
 const main = document.querySelector('#main');
 const topbar = document.querySelector('#topbar');
@@ -113,51 +105,32 @@ function notify(message) {
   noticeTimer = window.setTimeout(() => noticeArea.classList.remove('visible'), 4500);
 }
 
-function save(message, queueSync = true) {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(state));
-    if (message) notify(message);
-  } catch {
-    notify('Trình duyệt không lưu được tiến độ. Hãy xuất bản sao trong mục Tiến độ.');
-  }
-  if (queueSync) cloud.schedule();
-}
+const progressState = document.querySelector('#progress-state');
+const progressMessage = progressState.querySelector('span');
+const retryProgress = progressState.querySelector('button');
+const controlSelector = '[data-check], [data-word], [data-attend], [data-retry], [data-practice-again], [data-review], #quiz-form button, #log-form button, #interview-form button[type="submit"], #score-form button';
 
-const cloud = createProgressSync({
+const progress = createProgressStore({
   read: () => state,
-  validate: validatedBackup,
-  blank,
-  apply: synced => {
-    state = synced;
-    save(undefined, false);
+  validate: validatedProgress,
+  apply: snapshot => {
+    state = structuredClone(snapshot);
     render();
   },
-  update: updateSyncPanel,
+  update: (text, retry = false) => {
+    progressMessage.textContent = text;
+    progressState.hidden = !text;
+    retryProgress.hidden = !retry;
+  },
+  notify,
 });
 
-function syncControls() {
-  return cloud.key
-    ? `<button type="button" class="button primary" data-sync-now ${cloud.busy ? 'disabled' : ''}>Đồng bộ ngay</button>
-       <button type="button" class="button secondary" data-copy-sync ${cloud.busy ? 'disabled' : ''}>Sao chép mã đồng bộ</button>
-       <p class="muted">Dùng mã này ở thiết bị khác để mở cùng tiến độ. Giữ mã riêng tư.</p>`
-    : `<form id="sync-form" class="form-stack">
-         <label>Mã đồng bộ<input type="password" name="code" required maxlength="64" autocomplete="off" spellcheck="false"></label>
-         <button class="button primary" type="submit">Kết nối</button>
-       </form>`;
+function updateProgressControls() {
+  if (progress.ready) return;
+  for (const control of main.querySelectorAll(controlSelector)) control.disabled = true;
 }
 
-function updateSyncPanel() {
-  const status = document.querySelector('#sync-status');
-  const controls = document.querySelector('#sync-controls');
-  if (!status || !controls) return;
-  status.textContent = cloud.status;
-  const connected = String(Boolean(cloud.key));
-  if (controls.dataset.connected !== connected) {
-    controls.innerHTML = syncControls();
-    controls.dataset.connected = connected;
-  }
-  for (const button of controls.querySelectorAll('button')) button.disabled = cloud.busy;
-}
+const save = progress.save;
 
 const dayState = id => state.days[id] ?? { checks: [], quiz: [], level: 0, minutes: 0, notes: '' };
 const interviewState = id => state.interviews[id] ?? { response: '', followup: '', stage: 0, method: 'typed', scores: {} };
@@ -462,15 +435,7 @@ function progressPage() {
         return `<tr><th scope="row">${action(`lesson/${id + 1}`, day.title, 'text-link')}</th><td>${displayDate(entry.attended)}</td><td>${entry.minutes}</td><td>${entry.quiz.length ? `${scoreOf(id, entry.quiz)}/${day.quiz.length}` : '—'}</td><td>${entry.level}</td><td class="notes-cell">${esc(entry.notes) || '—'}</td></tr>`;
       }).join('')}</tbody></table></div>
     </section>
-    <section class="panel padded form-stack">
-      ${heading('refresh', 'Đồng bộ tiến độ', 'Nhập mã đồng bộ riêng để lưu tiến độ hiện tại lên Supabase và tiếp tục trên thiết bị khác.')}
-      <p id="sync-status" class="muted" role="status">${esc(cloud.status)}</p>
-      <div id="sync-controls" class="form-stack" data-connected="${Boolean(cloud.key)}">${syncControls()}</div>
-    </section>
-    <section class="panel padded">${heading('download', 'Sao lưu tiến độ', 'Xuất tệp JSON để giữ một bản riêng hoặc khôi phục thủ công.')}
-      <div class="inline-actions"><button class="button primary" type="button" data-export>Xuất bản sao</button>
-       <label class="button secondary import-label">Nhập bản sao<input type="file" accept="application/json,.json" id="import"></label></div>
-    </section></div>`;
+    </div>`;
 }
 
 let recording = null;
@@ -493,6 +458,7 @@ function render(focus = false) {
   renderChrome(view, id);
   document.title = `${titles[view]} · IT日本語`;
   main.innerHTML = pages[view](id, quiz);
+  updateProgressControls();
   if (focus) {
     if (quiz && document.querySelector('#daily-test')) {
       const section = document.querySelector('#daily-test');
@@ -525,13 +491,6 @@ function setCheckStatus(id, checkbox) {
 }
 
 window.addEventListener('hashchange', () => render(true));
-window.addEventListener('storage', event => {
-  if (event.key !== storageKey) return;
-  try { state = event.newValue ? validatedBackup(JSON.parse(event.newValue)) : blank(); }
-  catch { return; }
-  render();
-});
-
 document.addEventListener('input', event => {
   const element = event.target;
   if (element.id === 'word-search') {
@@ -546,7 +505,7 @@ document.addEventListener('input', event => {
   }
 });
 
-document.addEventListener('change', async event => {
+document.addEventListener('change', event => {
   const element = event.target;
   const { id } = route();
   if (element.matches('[data-check]')) {
@@ -565,36 +524,14 @@ document.addEventListener('change', async event => {
     fluency.disabled = element.value === 'typed';
     if (fluency.disabled) fluency.value = '';
   }
-  if (element.id === 'import' && element.files[0]) {
-    try {
-      if (element.files[0].size > 500_000) throw new Error('Tệp sao lưu quá lớn.');
-      const backup = validatedBackup(JSON.parse(await element.files[0].text()));
-      if (!window.confirm('Thay tiến độ hiện tại bằng dữ liệu trong bản sao lưu?')) return;
-      state = backup;
-      quizRetries.clear();
-      save('Đã nhập tiến độ.');
-      render();
-    } catch (error) {
-      notify(error instanceof SyntaxError ? 'Tệp sao lưu không phải JSON hợp lệ.' : error.message);
-    } finally {
-      element.value = '';
-    }
-  }
+
 });
 
-document.addEventListener('submit', async event => {
+document.addEventListener('submit', event => {
   const form = event.target;
-  if (form.id === 'sync-form') {
-    event.preventDefault();
-    try {
-      await cloud.connect(String(new FormData(form).get('code')));
-    } catch (error) {
-      notify(error.message);
-    }
-    return;
-  }
   if (!['quiz-form', 'log-form', 'interview-form', 'score-form'].includes(form.id)) return;
   event.preventDefault();
+  if (!progress.ready) return;
   const { id } = route();
   const fields = new FormData(form);
   if (form.id === 'quiz-form') {
@@ -686,15 +623,6 @@ document.addEventListener('click', async event => {
   const button = event.target.closest('button');
   if (!button) return;
   const { id } = route();
-  if (button.matches('[data-sync-now]')) await cloud.run();
-  if (button.matches('[data-copy-sync]')) {
-    try {
-      await navigator.clipboard.writeText(cloud.key);
-      notify('Đã sao chép mã đồng bộ.');
-    } catch {
-      notify('Trình duyệt chưa cấp quyền sao chép mã.');
-    }
-  }
   if (button.matches('[data-attend]')) {
     const entry = state.days[id] ??= dayState(id);
     entry.attended = entry.attended ? '' : today();
@@ -731,20 +659,21 @@ document.addEventListener('click', async event => {
     save(item.done ? 'Đã bỏ đánh dấu lượt ôn.' : 'Đã ghi nhận lượt ôn.');
     render();
   }
-  if (button.matches('[data-export]')) {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `it-nihongo-${today()}.json`;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
+
 });
 
 document.querySelector('.skip').addEventListener('click', event => {
   event.preventDefault();
   main.focus();
 });
-render(route().quiz);
-void cloud.run();
-if (loadWarning) notify(loadWarning);
+const openingKey = location.hash.match(/^#mo\/([0-9a-f]{64})$/)?.[1];
+if (openingKey) history.replaceState(null, '', location.pathname + location.search);
+
+retryProgress.addEventListener('click', () => {
+  if (progress.ready) void progress.flush();
+  else void progress.load(openingKey);
+});
+
+void progress.load(openingKey).then(() => {
+  if (!progress.ready) render(route().quiz);
+});

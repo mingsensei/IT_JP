@@ -5,9 +5,13 @@ let pool;
 const maxBytes = 160_000;
 const sections = ['days', 'words', 'reviews', 'interviews'];
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-const reply = (body, status = 200) => Response.json(body, {
+const cookieName = '__Host-itjp_workspace';
+const reply = (body, status = 200, session = '') => Response.json(body, {
   status,
-  headers: { 'Cache-Control': 'no-store' },
+  headers: {
+    'Cache-Control': 'no-store',
+    ...(session ? { 'Set-Cookie': `${cookieName}=${session}; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Strict` } : {}),
+  },
 });
 
 function database() {
@@ -58,9 +62,14 @@ async function readJson(request) {
 
 export default {
   async fetch(request) {
-    const token = request.headers.get('authorization')?.match(/^Bearer ([0-9a-f]{64})$/)?.[1];
-    if (!token) return reply({ error: 'invalid_key' }, 401);
     if (!['GET', 'PUT'].includes(request.method)) return reply({ error: 'method_not_allowed' }, 405);
+    const openingKey = request.method === 'GET'
+      ? request.headers.get('authorization')?.match(/^Bearer ([0-9a-f]{64})$/)?.[1]
+      : undefined;
+    const cookie = request.headers.get('cookie')?.split(';').map(value => value.trim())
+      .find(value => value.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1);
+    const token = openingKey ?? cookie;
+    if (!/^[0-9a-f]{64}$/.test(token ?? '')) return reply({ error: 'missing_access' }, 401);
     if (!process.env.DATABASE_URL) return reply({ error: 'not_configured' }, 503);
 
     const key = createHash('sha256').update(token).digest('hex');
@@ -69,7 +78,7 @@ export default {
         const result = await database().query(
           'SELECT revision, snapshot FROM itnihongo.progress WHERE key_hash = $1', [key],
         );
-        return result.rows.length ? reply(result.rows[0]) : reply({ error: 'unknown_key' }, 404);
+        return result.rows.length ? reply(result.rows[0], 200, openingKey) : reply({ error: 'unknown_key' }, 401);
       }
       const body = await readJson(request);
       if (!record(body) || !Number.isInteger(body.revision) || body.revision < 1 || body.revision >= 2147483647 ||

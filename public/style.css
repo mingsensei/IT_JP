@@ -178,9 +178,9 @@ table { border-collapse: collapse; width: 100%; min-width: 650px; font-size: .9r
 th, td { text-align: left; padding: 7px; border-bottom: 1px solid var(--line); vertical-align: top; }
 thead th { color: var(--muted); background: var(--soft); }
 .notes-cell { width: 32%; }
-.import-label { position: relative; cursor: pointer; }
-.import-label:focus-within { outline: 3px solid #426ac4; outline-offset: 3px; }
-.import-label input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.progress-state { width: min(100% - 24px, 842px); margin: 12px auto 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: white; color: var(--muted); font-size: .875rem; }
+.progress-state button { margin-left: 6px; }
+button:disabled, select:disabled, input:disabled { cursor: default; opacity: .65; }
 #notice { position: fixed; bottom: 12px; right: 12px; max-width: min(380px, calc(100% - 24px)); background: #20342b; color: #fff; border-radius: 7px; padding: 8px 10px; opacity: 0; pointer-events: none; z-index: 3; }
 #notice.visible { opacity: 1; }
 
