@@ -244,12 +244,12 @@ function quizPage(id) {
   const graded = entry.quiz.length > 0 && !quizRetries.has(id);
   return `<div class="quiz" id="daily-test">
     <form id="quiz-form">
-    ${days[id].quiz.map(([question, options, correct, feedback], i) => `<fieldset><legend lang="ja">${i + 1}. ${esc(question)}</legend>
+    ${days[id].quiz.map(([question, options, correct, feedback], i) => `<fieldset lang="ja"><legend>${i + 1}. ${esc(question)}</legend>
       ${options.map((option, o) => {
         const style = graded && o === correct ? ' right' : graded && o === entry.quiz[i] ? ' wrong' : '';
-        return `<label class="quiz-option${style}"><input type="radio" name="quiz-${i}" value="${o}" required ${graded && entry.quiz[i] === o ? 'checked' : ''} ${graded ? 'disabled' : ''}> <span>${esc(option)}${style ? ` <small>${style === ' right' ? '(Đáp án đúng)' : '(Đã chọn)'}</small>` : ''}</span></label>`;
-      }).join('')}${graded ? `<p class="quiz-feedback">${feedback}</p>` : ''}</fieldset>`).join('')}
-      ${graded ? `<p class="result-banner" role="status"><strong>${scoreOf(id, entry.quiz)}/${days[id].quiz.length} câu đúng</strong> · Nộp ngày ${displayDate(entry.quizDate)}</p>
+        return `<label class="quiz-option${style}"><input type="radio" name="quiz-${i}" value="${o}" required ${graded && entry.quiz[i] === o ? 'checked' : ''} ${graded ? 'disabled' : ''}> <span>${esc(option)}${style ? ` <small>${style === ' right' ? '（正解）' : '（選んだ答え）'}</small>` : ''}</span></label>`;
+      }).join('')}${graded ? `<p class="quiz-feedback"><strong>解説</strong> · ${feedback}</p>` : ''}</fieldset>`).join('')}
+      ${graded ? `<p class="result-banner" role="status" lang="ja"><strong>${days[id].quiz.length}問中${scoreOf(id, entry.quiz)}問正解</strong> · 提出日 ${entry.quizDate || "—"}</p>
         <button class="button secondary" data-retry type="button">Làm lại test</button>` : '<button class="button primary" type="submit">Nộp test</button>'}
     </form></div>`;
 }
@@ -337,7 +337,7 @@ function lessonPage(id, requestedStep) {
       <p class="muted">Dùng JDK 21 và lưu tệp vào thư mục bài tập riêng.</p>
       <div class="code-card"><div><strong>${day.file}</strong><button type="button" data-copy="code">Sao chép</button></div><pre><code>${esc(day.code)}</code></pre></div>
       <div class="code-card"><div><strong>Terminal</strong><button type="button" data-copy="command">Sao chép</button></div><pre><code>${esc(day.command)}</code></pre></div>
-      <details class="detail-block"><summary>Đối chiếu sau khi chạy</summary><p>${day.expected}</p></details>`,
+      <details class="detail-block"><summary>Đối chiếu sau khi chạy</summary><p lang="ja">${day.expected}</p></details>`,
     () => `
       <div id="speaking-practice">${interviewPractice(id)}</div>
       ${recordingControls('Ghi âm phần luyện nói')}
