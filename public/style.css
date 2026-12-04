@@ -65,7 +65,7 @@ main { padding-block: 30px 48px; }
 .secondary:hover { background: var(--soft); }
 .inline-actions, .session-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 
-.n2-plan, .session-log, .study-steps, .panel { background: white; border: 1px solid var(--line); border-radius: 9px; min-width: 0; }
+.n2-plan, .session-log, .panel { background: white; border: 1px solid var(--line); border-radius: 9px; min-width: 0; }
 .n2-plan summary, .session-log summary { padding: 10px 13px; }
 .n2-plan summary span, .session-log summary span { color: var(--muted); margin-left: 9px; font-size: .875rem; }
 .n2-plan ul { margin: 0; padding: 0 13px 12px 32px; }
@@ -73,31 +73,32 @@ main { padding-block: 30px 48px; }
 .study { margin-top: 21px; }
 .study-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px 14px; margin-bottom: 9px; flex-wrap: wrap; }
 .completion { color: var(--accent); font-weight: 700; font-size: .875rem; }
-.study-step + .study-step { border-top: 1px solid var(--line); }
-.study-step > summary { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto 10px; align-items: start; column-gap: 10px; padding: 12px 13px; list-style: none; }
-.study-step > summary::-webkit-details-marker { display: none; }
-.study-step > summary::after { content: ''; width: 7px; height: 7px; margin: 7px 0 0 0; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
-.study-step[open] > summary::after { transform: rotate(225deg); margin-top: 10px; }
-.study-step > summary:hover, .study-step[open] > summary { background: #f1f6f3; }
-.study-step:first-child > summary { border-radius: 8px 8px 0 0; }
-.study-step:last-child:not([open]) > summary { border-radius: 0 0 8px 8px; }
-.step-status { display: grid; place-items: center; width: 17px; height: 17px; margin-top: 3px; border: 1px solid #97aea1; border-radius: 50%; }
-.step-status.untracked { visibility: hidden; }
-.step-status.complete { background: var(--accent); color: white; border-color: var(--accent); }
-.step-heading strong, .step-heading > span { display: block; }
-.step-heading > span { color: var(--muted); font-size: .9rem; margin-top: 2px; }
-.step-heading > span::first-letter { text-transform: uppercase; }
-.step-duration { color: var(--muted); white-space: nowrap; font-size: .875rem; }
-.step-duration:empty { visibility: hidden; }
-.step-body { display: flow-root; padding: 12px 15px 15px 41px; }
-.step-body .text-link { display: inline-block; margin-top: 8px; }
-.step-body > h3 { margin-top: 10px; }
+.lesson-bridge { color: var(--muted); margin: 0 0 14px; }
+.lesson-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 0 0 9px; scroll-margin-top: 10px; }
+.lesson-steps a { display: flex; align-items: center; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--muted); text-decoration: none; font-size: .9rem; font-weight: 650; }
+.lesson-steps a:hover, .lesson-steps a[aria-current] { border-color: var(--accent); background: var(--soft); color: var(--accent); }
+.step-mark { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1px solid #a9bdb3; font-size: .8125rem; }
+.step-mark.step-done, .lesson-steps a[aria-current] .step-mark { background: var(--accent); border-color: var(--accent); color: white; }
+.lesson-step { padding: 16px; }
+.step-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.step-header h3 { font-size: 1.25rem; }
+.step-header h3:focus, .practice-title:focus { outline: none; }
+.step-instruction { margin: 6px 0 13px; }
+.step-body { min-width: 0; }
+.step-body > h3 { margin: 10px 0 5px; }
 .step-body > .muted { margin-top: 8px; }
-.task-check { display: flex; align-items: start; gap: 8px; width: fit-content; padding-top: 10px; margin-top: 11px; border-top: 1px solid var(--line); font-weight: 650; }
+.topic-jp { color: var(--muted); font-size: .9rem; }
+.step-checks { display: grid; gap: 7px; margin-top: 15px; padding-top: 10px; border-top: 1px solid var(--line); }
+.task-check { display: flex; align-items: start; gap: 8px; width: fit-content; font-weight: 650; }
 .task-check input { width: 17px; height: 17px; margin: 3px 0 0; flex: none; }
+.detail-block > .task-check { margin-top: 10px; }
+.practice-title { margin: 6px 0; }
+.recording-box { margin: 10px 0; }
+.recording-box .muted { margin: 4px 0; }
 .session-log { margin-top: 14px; }
 .session-log form { padding: 0 13px 13px; }
-.session-footer { justify-content: space-between; margin-top: 17px; }
+.session-footer { justify-content: space-between; margin-top: 10px; }
+.n2-plan { margin-top: 16px; }
 #daily-test { scroll-margin-top: 12px; }
 
 .panel-header { padding: 11px 13px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -105,7 +106,6 @@ main { padding-block: 30px 48px; }
 .panel-header > svg, .section-symbol { color: var(--accent); }
 .padded { padding: 14px; }
 .stack, .roadmap-grid { display: grid; gap: 12px; }
-.lesson-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 .section-title { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 11px; }
 .section-symbol { padding-top: 2px; }
 .roadmap-week { border-top: 1px solid var(--line); }
@@ -196,8 +196,7 @@ button:disabled, select:disabled, input:disabled { cursor: default; opacity: .65
   .day-short { display: inline; }
   .day-long { display: none; }
   .day-tabs { margin-bottom: 15px; }
-  .step-body { padding: 9px 10px 12px; }
-  .study-step > summary { padding: 10px; column-gap: 6px; }
-  .lesson-grid { grid-template-columns: 1fr; }
+  .lesson-steps a { flex-direction: column; justify-content: center; gap: 2px; padding: 4px 1px; font-size: .8125rem; text-align: center; }
+  .lesson-step { padding: 11px; }
   .metric { display: block; }
 }

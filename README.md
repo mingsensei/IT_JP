@@ -18,7 +18,7 @@ Mở [localhost:4173](http://127.0.0.1:4173). SPA dùng ES modules và chạy qu
 
 ## Học và lưu tiến độ
 
-- Trang đầu mở buổi tiếp theo của tuần 1. Điểm danh, mở từng bước theo thứ tự, làm test cuối buổi và ghi lại lỗi cần ôn. Dùng **Lộ trình** để xem các tuần hoặc mở lại một buổi.
+- Trang đầu mở buổi tiếp theo của tuần 1. Điểm danh rồi làm lần lượt Hiểu bài, Từ vựng, Thử code, Luyện nói và Tự kiểm tra. Tích checklist ngay trong bước và dùng nút Tiếp theo khi sẵn sàng. Dùng **Lộ trình** để xem các tuần hoặc mở lại một buổi.
 - Điểm danh tạo lịch ôn +1, +3, +7, +14 và +30 ngày. Mở **Tiến độ** để luyện lại và đánh dấu từng mốc.
 - Trong **Phỏng vấn**, trả lời từng câu, xem mẫu rồi tự chấm. Với bản ghi, tải xuống trước khi rời câu hỏi để lưu audio. Điểm trôi chảy chỉ dùng khi có bài nói.
 - Mở app bằng liên kết riêng một lần để trình duyệt có quyền vào workspace cá nhân. Tiến độ ghi trực tiếp vào Supabase. Audio tải xuống trong phần luyện nói.
