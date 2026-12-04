@@ -1,3 +1,4 @@
+import { createProgressSync } from './sync.js';
 import { phases, roadmap, weeksPerMonth } from './roadmap.js';
 import { days, mastery, resources, rubric, verifiedOn, vocabulary } from './week1.js';
 
@@ -112,13 +113,50 @@ function notify(message) {
   noticeTimer = window.setTimeout(() => noticeArea.classList.remove('visible'), 4500);
 }
 
-function save(message) {
+function save(message, queueSync = true) {
   try {
     localStorage.setItem(storageKey, JSON.stringify(state));
     if (message) notify(message);
   } catch {
     notify('Trình duyệt không lưu được tiến độ. Hãy xuất bản sao trong mục Tiến độ.');
   }
+  if (queueSync) cloud.schedule();
+}
+
+const cloud = createProgressSync({
+  read: () => state,
+  validate: validatedBackup,
+  blank,
+  apply: synced => {
+    state = synced;
+    save(undefined, false);
+    render();
+  },
+  update: updateSyncPanel,
+});
+
+function syncControls() {
+  return cloud.key
+    ? `<button type="button" class="button primary" data-sync-now ${cloud.busy ? 'disabled' : ''}>Đồng bộ ngay</button>
+       <button type="button" class="button secondary" data-copy-sync ${cloud.busy ? 'disabled' : ''}>Sao chép mã đồng bộ</button>
+       <p class="muted">Dùng mã này ở thiết bị khác để mở cùng tiến độ. Giữ mã riêng tư.</p>`
+    : `<form id="sync-form" class="form-stack">
+         <label>Mã đồng bộ<input type="password" name="code" required maxlength="64" autocomplete="off" spellcheck="false"></label>
+         <button class="button primary" type="submit">Kết nối</button>
+       </form>`;
+}
+
+function updateSyncPanel() {
+  const status = document.querySelector('#sync-status');
+  const controls = document.querySelector('#sync-controls');
+  if (!status || !controls) return;
+  status.textContent = cloud.status;
+  const connected = String(Boolean(cloud.key));
+  if (controls.dataset.connected !== connected) {
+    controls.innerHTML = syncControls();
+    controls.dataset.connected = connected;
+  }
+  for (const button of controls.querySelectorAll('button')) button.disabled = cloud.busy;
 }
 
 const dayState = id => state.days[id] ?? { checks: [], quiz: [], level: 0, minutes: 0, notes: '' };
@@ -424,7 +462,12 @@ function progressPage() {
         return `<tr><th scope="row">${action(`lesson/${id + 1}`, day.title, 'text-link')}</th><td>${displayDate(entry.attended)}</td><td>${entry.minutes}</td><td>${entry.quiz.length ? `${scoreOf(id, entry.quiz)}/${day.quiz.length}` : '—'}</td><td>${entry.level}</td><td class="notes-cell">${esc(entry.notes) || '—'}</td></tr>`;
       }).join('')}</tbody></table></div>
     </section>
-    <section class="panel padded">${heading('download', 'Sao lưu tiến độ', 'Dữ liệu được lưu trên trình duyệt hiện tại. Xuất tệp JSON để khôi phục hoặc chuyển sang trình duyệt khác.')}
+    <section class="panel padded form-stack">
+      ${heading('refresh', 'Đồng bộ tiến độ', 'Nhập mã đồng bộ riêng để lưu tiến độ hiện tại lên Supabase và tiếp tục trên thiết bị khác.')}
+      <p id="sync-status" class="muted" role="status">${esc(cloud.status)}</p>
+      <div id="sync-controls" class="form-stack" data-connected="${Boolean(cloud.key)}">${syncControls()}</div>
+    </section>
+    <section class="panel padded">${heading('download', 'Sao lưu tiến độ', 'Xuất tệp JSON để giữ một bản riêng hoặc khôi phục thủ công.')}
       <div class="inline-actions"><button class="button primary" type="button" data-export>Xuất bản sao</button>
        <label class="button secondary import-label">Nhập bản sao<input type="file" accept="application/json,.json" id="import"></label></div>
     </section></div>`;
@@ -539,8 +582,17 @@ document.addEventListener('change', async event => {
   }
 });
 
-document.addEventListener('submit', event => {
+document.addEventListener('submit', async event => {
   const form = event.target;
+  if (form.id === 'sync-form') {
+    event.preventDefault();
+    try {
+      await cloud.connect(String(new FormData(form).get('code')));
+    } catch (error) {
+      notify(error.message);
+    }
+    return;
+  }
   if (!['quiz-form', 'log-form', 'interview-form', 'score-form'].includes(form.id)) return;
   event.preventDefault();
   const { id } = route();
@@ -634,6 +686,15 @@ document.addEventListener('click', async event => {
   const button = event.target.closest('button');
   if (!button) return;
   const { id } = route();
+  if (button.matches('[data-sync-now]')) await cloud.run();
+  if (button.matches('[data-copy-sync]')) {
+    try {
+      await navigator.clipboard.writeText(cloud.key);
+      notify('Đã sao chép mã đồng bộ.');
+    } catch {
+      notify('Trình duyệt chưa cấp quyền sao chép mã.');
+    }
+  }
   if (button.matches('[data-attend]')) {
     const entry = state.days[id] ??= dayState(id);
     entry.attended = entry.attended ? '' : today();
@@ -685,4 +746,5 @@ document.querySelector('.skip').addEventListener('click', event => {
   main.focus();
 });
 render(route().quiz);
+void cloud.run();
 if (loadWarning) notify(loadWarning);
