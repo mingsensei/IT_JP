@@ -2,20 +2,16 @@ import { phases, roadmap } from './roadmap.js';
 import { days, mastery, resources, rubric, verifiedOn, vocabulary } from './week1.js';
 
 const icons = {
-  home: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
   map: '<path d="m3 7 6-4 6 4 6-4v14l-6 4-6-4-6 4V7Zm6-4v14m6-10v14"/>',
   book: '<path d="M12 6a5 5 0 0 0-4-2H3v15h5a5 5 0 0 1 4 2 5 5 0 0 1 4-2h5V4h-5a5 5 0 0 0-4 2Zm0 0v15"/>',
-  cards: '<rect x="5" y="6" width="15" height="14" rx="2"/><path d="M16 3H5a3 3 0 0 0-3 3v10m7-5h7m-7 4h5"/>',
   mic: '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-3 0h6"/>',
   chart: '<path d="M4 4v16h16M9 15v-4m5 4V7m5 8v-6"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/>',
   check: '<path d="m5 12 4 4 10-10"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
-  code: '<path d="m8 7-5 5 5 5m8-10 5 5-5 5m-2-14-4 18"/>',
   refresh: '<path d="M20 11a8 8 0 1 0-2 6m2-11v5h-5"/>',
   play: '<path d="m9 5 11 7-11 7V5Z"/>',
-  mug: '<path d="M4 8h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Zm13 1h2a2 2 0 0 1 0 4h-2M3 21h16M8 5V3m5 2V3"/>',
   download: '<path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/>',
   flag: '<path d="M5 22V4c4-4 9 4 15 0v11c-6 4-11-4-15 0"/>',
 };
@@ -24,11 +20,9 @@ const esc = (value = '') => String(value).replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[char]);
 const weekdays = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
-const navigation = [
-  ['overview', 'home', 'Tổng quan'], ['roadmap', 'map', 'Lộ trình 24 tuần'],
-  ['lesson/1', 'book', 'Bài học'], ['vocabulary', 'cards', 'Từ vựng'],
-  ['interview/1', 'mic', 'Phỏng vấn'], ['progress', 'chart', 'Tiến độ'],
-];
+const titles = {
+  lesson: 'Buổi học', roadmap: 'Lộ trình', vocabulary: 'Từ vựng', interview: 'Phỏng vấn', progress: 'Tiến độ',
+};
 const intervals = [1, 3, 7, 14, 30];
 const storageKey = 'itnihongo.progress.v1';
 const blank = () => ({ version: 1, days: {}, words: {}, reviews: {}, interviews: {} });
@@ -59,7 +53,13 @@ function validatedBackup(input) {
     if (record(entry)) {
       clean.days[id] = {
         attended: isDate(entry.attended) ? entry.attended : '',
-        checks: day.tasks.slice(0, -1).map((_, i) => entry.checks?.[i] === true),
+        checks: day.tasks.slice(0, -1).map((_, i, tasks) => {
+          const checked = entry.checks?.[i];
+          if (typeof checked === 'boolean') return checked;
+          // Earlier backups had no separate vocabulary step.
+          return i === tasks.length - 1 && entry.quiz?.length === day.quiz.length &&
+            tasks.slice(0, -1).every((_, index) => entry.checks?.[index] === true);
+        }),
         quiz: Array.isArray(entry.quiz) && entry.quiz.length === day.quiz.length &&
           day.quiz.every(([, options], i) => isNumber(entry.quiz[i], 0, options.length - 1)) ? entry.quiz : [],
         quizDate: isDate(entry.quizDate) ? entry.quizDate : '',
@@ -101,7 +101,6 @@ try {
 }
 
 const main = document.querySelector('#main');
-const sidebar = document.querySelector('#sidebar');
 const topbar = document.querySelector('#topbar');
 const noticeArea = document.querySelector('#notice');
 
@@ -151,80 +150,28 @@ function route() {
     const id = Number(value);
     return { view, id: isNumber(id, 1, count) ? id - 1 : 0, quiz: view === 'lesson' && extra === 'test' };
   }
-  return { view: ['roadmap', 'vocabulary', 'progress'].includes(view) ? view : 'overview', id: 0 };
+  if (['roadmap', 'vocabulary', 'progress'].includes(view)) return { view, id: 0 };
+  return { view: 'lesson', id: nextDay() - 1, resume: true };
 }
 
-const titles = Object.fromEntries(navigation.map(([url, , label]) => [url.split('/')[0], label]));
 const title = (text, subtitle, tag = '') => `<div class="page-title">${tag ? `<div class="eyebrow">${tag}</div>` : ''}
   <h1>${text}</h1><p>${subtitle}</p></div>`;
-const action = (url, text, className = 'button primary', glyph = '') => `<a class="${className}" href="#${url}">${glyph ? icon(glyph, 17) : ''}${text}</a>`;
+const action = (url, text, className = 'button primary') => `<a class="${className}" href="#${url}">${text}</a>`;
 const heading = (glyph, text, subtitle = '') => `<div class="section-title"><div class="section-symbol">${icon(glyph, 19)}</div><div><h2>${text}</h2>${subtitle ? `<p>${subtitle}</p>` : ''}</div></div>`;
-const metric = (glyph, color, label, value, detail) => `<article class="metric"><div class="metric-icon ${color}">${icon(glyph, 20)}</div><div><p>${label}</p><strong>${value}</strong><small>${detail}</small></div></article>`;
+const metric = (glyph, label, value, detail) => `<article class="metric"><div class="metric-icon">${icon(glyph, 20)}</div><div><p>${label}</p><strong>${value}</strong><small>${detail}</small></div></article>`;
 
-function renderChrome(view) {
-  const count = attendedCount();
-  sidebar.innerHTML = `<a class="brand" href="#overview"><span class="brand-icon">${icon('code', 22)}</span><span><strong>IT<span lang="ja">日本語</span></strong><small>Technical Japanese</small></span></a>
-    <nav aria-label="Điều hướng chính">
-      <div class="nav-group">KHÔNG GIAN HỌC TẬP</div>
-      ${navigation.map(([url, glyph, label]) => {
-        const active = url.split('/')[0] === view;
-        const link = view !== 'lesson' && url === 'lesson/1' ? `lesson/${nextDay()}` : url;
-        return `<a href="#${link}" class="nav-item${active ? ' active' : ''}" ${active ? 'aria-current="page"' : ''}>${icon(glyph, 19)}<span>${label}</span></a>`;
-      }).join('')}
-    </nav>
-    <div class="side-bottom">
-      <div class="side-progress"><div><strong>Tiến độ tuần 01</strong><span>${Math.round(count / 6 * 100)}%</span></div><progress value="${count}" max="6" aria-label="Điểm danh tuần 1"></progress><small>${count}/6 ngày đã điểm danh</small></div>
-      <div class="side-footer"><span class="side-avatar" lang="ja">学</span><div><strong>Workspace cá nhân</strong><small>Java Backend · Fullstack</small></div></div>
-    </div>`;
-  topbar.innerHTML = `<div class="breadcrumb"><span>Workspace</span><span class="slash">/</span><strong>${titles[view]}</strong></div>
-    <span class="date-today">${icon('calendar', 17)}${displayDate(today())}</span>`;
-}
-
-function overview() {
-  const count = attendedCount();
-  const tested = days.filter((_, id) => dayState(id).quiz.length).length;
+function renderChrome(view, id) {
   const due = reviews().filter(review => !review.done && review.due <= today()).length;
-  const next = nextDay();
-  return `${title('Tổng quan học tập', 'Tiếng Nhật kỹ thuật cho lộ trình Java Backend và Fullstack.')}
-    <section class="hero" aria-labelledby="week-title">
-      <div class="hero-art" aria-hidden="true"><div class="sun"></div><div class="hero-kanji" lang="ja">実行</div><div class="terminal"><div class="terminal-bar"><i></i><i></i><i></i><span>Hello.java</span></div><div class="terminal-text"><span>01</span> <b>javac</b> Hello.java<br><span>02</span> <b>java</b> Hello<br><span>03</span> <em lang="ja">こんにちは、Java！</em></div></div></div>
-      <div class="hero-copy"><div class="hero-tag"><i></i> TUẦN 01 <span> / 24</span></div>
-      <p lang="ja" class="hero-jp">Javaの実行の仕組み</p><h2 id="week-title">Java nền tảng</h2>
-      <p class="hero-detail">Hiểu cách Java thực thi, phân biệt kiểu dữ liệu, stack và heap, rồi giải thích bằng tiếng Nhật.</p>
-      <div class="hero-actions">${action(`lesson/${next}`, count === 0 && tested === 0 ? 'Bắt đầu học' : next === 7 ? 'Xem ngày nghỉ' : 'Tiếp tục học', 'button light', 'play')}
-      ${action('roadmap', 'Xem lộ trình', 'button hero-link')}</div></div>
-    </section>
-    <section class="metrics" aria-label="Thống kê tuần 1">
-      ${metric('calendar', 'rose', 'Điểm danh', `${count}<span>/6 ngày</span>`, 'Tuần học đầu tiên')}
-      ${metric('check', 'mint', 'Test đã nộp', `${tested}<span>/6 bài</span>`, 'Có điểm và giải thích')}
-      ${metric('refresh', 'lavender', 'Đến hạn ôn', `${due}<span> lượt</span>`, 'Mốc +1, +3, +7, +14, +30 ngày')}
-    </section>
-    <div class="dashboard-grid">
-      <section class="panel schedule" aria-labelledby="schedule-heading">
-        <div class="panel-header"><div><h2 id="schedule-heading">Kế hoạch tuần 1</h2><p>6 buổi học và 1 ngày nghỉ</p></div>${icon('calendar', 21)}</div>
-        ${weekdays.map((label, id) => {
-          const day = days[id];
-          const date = dayState(id).attended;
-          return `<a class="schedule-row${next === id + 1 ? ' current' : ''}" href="#lesson/${id + 1}">
-            <span class="schedule-day">${icon(date ? 'check' : day ? 'book' : 'mug', 18)}</span>
-            <span class="schedule-text"><small>${label} · ${day?.mode ?? 'Nghỉ'}</small><strong>${day?.title ?? 'Nghỉ ngơi'}</strong></span>
-            <span class="pill ${date ? 'done' : next === id + 1 && day ? 'red' : ''}">${date ? 'Đã điểm danh' : day ? 'Mở bài' : 'Ngày nghỉ'}</span></a>`;
-        }).join('')}
-      </section>
-      <div class="stack">
-        <section class="panel padded objective">
-          ${heading('target', 'Mục tiêu tuần', 'Đầu ra sau 6 buổi')}
-          <p>Giải thích luồng chạy Java trong 60–90 giây bằng tiếng Nhật và dùng code để minh họa.</p>
-          <ul class="flow" aria-label="Luồng thực thi Java"><li><code>.java</code></li><li><code>javac</code></li><li><code>.class</code></li><li><code>JVM</code></li></ul>
-          <p lang="ja" class="quote">Javaの実行の仕組みを説明できます。</p>
-        </section>
-        <section class="panel padded">
-          ${heading('clock', 'Nhịp học hằng ngày')}
-          <ul class="time-list"><li><span>N2 · Từ vựng, ngữ pháp, kanji</span><strong>90 phút</strong></li><li><span>N2 · Đọc và nghe</span><strong>60 phút</strong></li><li><span>Đọc/nghe kỹ thuật</span><strong>45 phút</strong></li><li><span>Nói và thực hành kỹ thuật</span><strong>45 phút</strong></li></ul>
-          <p class="muted">Nói từ trí nhớ 5–10 phút mỗi buổi. Khi mệt, giảm khối lượng và giữ ngày nghỉ.</p>
-        </section>
-      </div>
-    </div>`;
+  const current = view === 'interview' ? id + 1 : nextDay();
+  const nav = [
+    ['roadmap', 'Lộ trình'],
+    [`lesson/${view === 'lesson' ? id + 1 : current}`, view === 'lesson' ? 'Buổi học' : view === 'interview' ? 'Quay lại buổi học' : 'Tiếp tục học'],
+    ['progress', due ? `Tiến độ · ${due} lượt ôn` : 'Tiến độ'],
+  ];
+  topbar.innerHTML = `<div class="topbar-inner">
+    <a class="brand" href="#overview"><img src="./icon.svg" width="27" height="27" alt=""><span>IT<span lang="ja">日本語</span></span></a>
+    <nav aria-label="Điều hướng chính">${nav.map(([url, label]) => `<a href="#${url}" ${url.split('/')[0] === view ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
+  </div>`;
 }
 
 function roadmapPage() {
@@ -234,7 +181,7 @@ function roadmapPage() {
         const number = p * 4 + i + 1;
         return `<details class="roadmap-week" ${number === 1 ? 'open' : ''}><summary><span>Tuần ${String(number).padStart(2, '0')}</span><strong>${name}</strong></summary><div class="roadmap-detail">
           <p>${terms}</p><p><strong>Đầu ra</strong> · ${output}</p>
-          ${number === 1 ? action('lesson/1', 'Mở bài học', 'button primary') : `<p class="muted">Bài học chi tiết sẽ được soạn theo tiến độ.</p><a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=${encodeURIComponent(search)}">Tìm trên YouTube · chưa kiểm chứng video</a>`}
+          ${number === 1 ? `<ol class="week-agenda">${days.map((day, id) => `<li>${action(`lesson/${id + 1}`, day.title, 'text-link')}${finished(id) ? ` <span class="muted">· Đã xong</span>` : ''}</li>`).join('')}<li>${action('lesson/7', 'Chủ nhật nghỉ', 'text-link')}</li></ol>` : `<p class="muted">Bài học chi tiết sẽ được soạn theo tiến độ.</p><a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=${encodeURIComponent(search)}">Tìm trên YouTube · chưa kiểm chứng video</a>`}
         </div></details>`;
       }).join('')}</section>`).join('')}</div>
     <section class="panel padded learning-rules">${heading('flag', 'Mục tiêu dài hạn')}
@@ -244,7 +191,14 @@ function roadmapPage() {
     </section>`;
 }
 
-const dayNav = (id, section, count) => `<nav class="day-tabs" aria-label="Chọn ngày">${weekdays.slice(0, count).map((label, i) => `<a href="#${section}/${i + 1}" ${i === id ? 'aria-current="page"' : ''}>${label}${section === 'lesson' && dayState(i).attended ? icon('check', 14) : ''}</a>`).join('')}</nav>`;
+const dayNav = (id, section, count) => {
+  const labels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+  return `<nav class="day-tabs" aria-label="Chọn buổi học">${weekdays.slice(0, count).map((label, i) => {
+    const done = i < days.length && finished(i) && dayState(i).attended;
+    return `<a href="#${section}/${i + 1}" aria-label="${label} · ${days[i]?.title ?? 'Ngày nghỉ'}${done ? ' · Đã xong' : ''}" ${i === id ? 'aria-current="page"' : ''}>
+      <span class="day-short" aria-hidden="true">${labels[i]}</span><span class="day-long" aria-hidden="true">${label}</span>${done ? icon('check', 13) : ''}</a>`;
+  }).join('')}</nav>`;
+};
 const wordCard = (id, showLevel = false) => {
   const [word, reading, meaning, phrase, example] = vocabulary[id];
   return `<article class="word-card"><h3 lang="ja">${word}</h3><span lang="ja" class="reading">${reading}</span><p>${meaning}</p>
@@ -263,7 +217,7 @@ function resourceCard(key) {
 function quizPage(id) {
   const entry = dayState(id);
   const graded = entry.quiz.length > 0 && !quizRetries.has(id);
-  return `<section class="panel padded quiz" id="daily-test">${heading('check', 'Test cuối ngày', 'Trả lời theo trí nhớ. Sau khi nộp, xem lời giải và ghi lại điểm cần ôn.')}
+  return `<div class="quiz" id="daily-test">
     ${graded ? `<p class="result-banner"><strong>${scoreOf(id, entry.quiz)}/${days[id].quiz.length} câu đúng</strong> · Nộp ngày ${displayDate(entry.quizDate)}</p>` : ''}
     <form id="quiz-form">
     ${days[id].quiz.map(([question, options, correct, feedback], i) => `<fieldset><legend lang="ja">${i + 1}. ${esc(question)}</legend>
@@ -272,60 +226,113 @@ function quizPage(id) {
         return `<label class="quiz-option${style}"><input type="radio" name="quiz-${i}" value="${o}" required ${graded && entry.quiz[i] === o ? 'checked' : ''} ${graded ? 'disabled' : ''}> <span>${esc(option)}${style ? ` <small>${style === ' right' ? '(Đáp án đúng)' : '(Đã chọn)'}</small>` : ''}</span></label>`;
       }).join('')}${graded ? `<p class="quiz-feedback">${feedback}</p>` : ''}</fieldset>`).join('')}
       ${graded ? '<button class="button secondary" data-retry type="button">Làm lại test</button>' : '<button class="button primary" type="submit">Nộp test</button>'}
-    </form></section>`;
+    </form></div>`;
 }
+
+const rhythmTask = (day, index) => day.rhythm[index].split(' · ')[1];
 
 function lessonPage(id, test) {
   const day = days[id];
-  if (!day) return `${title('Ngày nghỉ', 'Nghỉ để duy trì nhịp học trong 24 tuần.', 'TUẦN 01 · CHỦ NHẬT')}
-    ${dayNav(id, 'lesson', 7)}<section class="panel padded">${heading('mug', 'Chủ nhật nghỉ')}
-    <p>Hôm nay không có bài mới, điểm danh hay test. Bạn có thể để các lượt ôn tới buổi học tiếp theo.</p>${action('progress', 'Xem tiến độ', 'button secondary')}</section>`;
+  const weekNav = `<p class="week-line">Tuần 1 / 24 · Java nền tảng</p>${dayNav(id, 'lesson', 7)}`;
+  if (!day) return `${weekNav}${title('Chủ nhật nghỉ', 'Giữ ngày nghỉ để học đều. Để các lượt ôn tới buổi học tiếp theo.')}
+    <div class="inline-actions">${action('roadmap', 'Xem lộ trình')}${action('progress', 'Xem lịch ôn', 'button secondary')}</div>`;
+
   const entry = dayState(id);
-  return `${title(day.title, day.goal, `TUẦN 01 · ${weekdays[id].toUpperCase()} · ${day.mode.toUpperCase()}`)}
-    ${dayNav(id, 'lesson', 7)}
-    <div class="lesson-grid"><div class="stack">
-      ${test ? quizPage(id) : ''}
-      <section class="panel padded">
-        ${heading('book', 'Bài giảng', 'Đọc các ý chính rồi giải thích lại bằng lời của bạn.')}
-        <p class="quote" lang="ja">${day.jp}</p>
-        ${day.baseline ? `<div class="callout"><strong>Đánh giá đầu vào</strong><p>${day.baseline}</p></div>` : ''}
-        <ol class="concepts">${day.points.map(point => `<li>${point}</li>`).join('')}</ol>
-        <details class="detail-block"><summary>Phân bổ 90 phút kỹ thuật</summary><ul>${day.rhythm.map(step => `<li>${step}</li>`).join('')}</ul></details>
-      </section>
-      <section class="panel padded">${heading('play', 'Tài nguyên học', `Đã xác minh truy cập công khai ngày ${verifiedOn}.`)}
-        <div class="resource-list">${day.resources.map(resourceCard).join('')}</div></section>
-      <section class="panel padded">${heading('cards', 'Từ vựng trong bài')}
-        <div class="word-grid compact">${day.words.map(word => wordCard(word)).join('')}</div></section>
-      <section class="panel padded">${heading('code', 'Bài tập kỹ thuật', 'Dự đoán đầu ra trước khi chạy, sau đó ghi lại kết quả.')}
-        <p>Khuyến nghị JDK 21. Lưu đoạn mã trong thư mục bài tập riêng.</p>
-        <div class="code-card"><div><strong>${day.file}</strong><button type="button" data-copy="code">Sao chép</button></div><pre><code>${esc(day.code)}</code></pre></div>
-        <div class="code-card shell-code"><div><strong>Terminal</strong><button type="button" data-copy="command">Sao chép</button></div><pre><code>${esc(day.command)}</code></pre></div>
-        <p>${day.exercise}</p><details class="detail-block"><summary>Xem kết quả tham chiếu</summary><p>${day.expected}</p></details>
-      </section>
-      <section class="panel padded">${heading('mic', 'Luyện nói và phỏng vấn')}
-        <p lang="ja" class="quote">${day.prompt}</p><p>Nói 5–10 phút từ trí nhớ. Thử mẫu <span lang="ja">～とは、～という仕組みです</span> và <span lang="ja">～によって</span>.</p>
-        ${action(`interview/${id + 1}`, 'Mở câu hỏi phỏng vấn', 'button secondary', 'mic')}
-      </section>
-      ${test ? '' : quizPage(id)}
+  const offset = day.baseline ? 1 : 0;
+  const vocabIndex = day.tasks.length - 2;
+  const theoryChecks = day.taskSteps ? [] : [offset];
+  const labChecks = day.taskSteps?.lab ?? [offset + 1];
+  const speakingChecks = day.taskSteps?.speaking ?? [offset + 2];
+  const checkOrder = [...(day.baseline ? [0] : []), ...theoryChecks, vocabIndex, ...labChecks, ...speakingChecks];
+  const nextCheck = checkOrder.find(index => !entry.checks[index]);
+  const completeCount = day.tasks.slice(0, -1).filter((_, i) => entry.checks[i]).length + Number(Boolean(entry.quiz.length));
+  const openTest = test || quizRetries.has(id) || (nextCheck === undefined && !entry.quiz.length);
+  const check = index => `<label class="task-check"><input type="checkbox" data-check="${index}" ${entry.checks[index] ? 'checked' : ''}><span>${day.tasks[index]}</span></label>`;
+  const stage = (name, duration, instruction, body, { checks = [], open = false, done = false } = {}) => {
+    const hasStatus = checks.length > 0 || name === 'Test cuối buổi';
+    const complete = done || (checks.length > 0 && checks.every(index => entry.checks[index]));
+    return `
+    <details class="study-step" ${open ? 'open' : ''}>
+      <summary>
+        <span class="step-status${complete ? ' complete' : ''}${hasStatus ? '' : ' untracked'}" role="img" aria-label="${complete ? 'Đã xong' : 'Chưa xong'}" ${hasStatus ? '' : 'aria-hidden="true"'}>${complete ? icon('check', 13) : ''}</span>
+        <span class="step-heading"><strong>${name}</strong><span>${instruction}</span></span>
+        ${duration ? `<span class="step-duration">${duration} phút</span>` : ''}
+      </summary>
+      <div class="step-body">${body}${checks.map(check).join('')}</div>
+    </details>`;
+  };
+
+  return `${weekNav}
+    <div class="session-title">
+      ${title(day.title, `<strong>Mục tiêu:</strong> ${day.goal}`)}
+      <div class="attendance">
+        <button class="button ${entry.attended ? 'secondary' : 'primary'}" type="button" data-attend aria-pressed="${Boolean(entry.attended)}">${entry.attended ? 'Bỏ điểm danh' : 'Điểm danh hôm nay'}</button>
+        <small class="muted" id="attendance-date">${entry.attended ? `Đã điểm danh ${displayDate(entry.attended)}` : ''}</small>
+      </div>
     </div>
-    <div class="stack">
-      <section class="panel padded attendance">${heading('calendar', 'Điểm danh và checklist')}
-        <button class="button ${entry.attended ? 'secondary' : 'primary'} attendance-button" type="button" data-attend aria-pressed="${Boolean(entry.attended)}">${icon('check', 18)}${entry.attended ? 'Bỏ điểm danh' : 'Điểm danh hôm nay'}</button>
-        <p class="muted">${entry.attended ? `Đã điểm danh ngày ${displayDate(entry.attended)}.` : 'Điểm danh để tạo lịch ôn của bài học.'}</p>
-        <div class="checks">${day.tasks.map((task, i) => i === day.tasks.length - 1 ?
-          `<a class="check-test" href="#lesson/${id + 1}/test"><span class="fake-check ${entry.quiz.length ? 'checked' : ''}">${entry.quiz.length ? icon('check', 13) : ''}</span>${task}</a>` :
-          `<label><input type="checkbox" data-check="${i}" ${entry.checks[i] ? 'checked' : ''}><span>${task}</span></label>`).join('')}</div>
-        <p class="muted" id="lesson-status">${finished(id) ? 'Đã hoàn thành checklist và nộp test.' : 'Checklist và kết quả test được lưu riêng với điểm danh.'}</p>
-      </section>
-      <section class="panel padded">${heading('chart', 'Nhật ký buổi học')}
-        <form id="log-form" class="form-stack">
-          <label>Tổng số phút học<input type="number" min="0" max="1440" name="minutes" value="${entry.minutes}"></label>
-          <label>Mức làm chủ (tự đánh giá)<select name="level">${mastery.map((label, i) => `<option value="${i}" ${i === entry.level ? 'selected' : ''}>${i} · ${label}</option>`).join('')}</select></label>
-          <label>Minh chứng và lỗi cần ôn<textarea name="notes" maxlength="1500" rows="4" placeholder="Ví dụ: tự vẽ luồng chạy, còn nhầm JDK và JVM.">${esc(entry.notes)}</textarea></label>
-          <button class="button secondary" type="submit">Lưu nhật ký</button>
-        </form>
-      </section>
-    </div></div>`;
+    <details class="n2-plan">
+      <summary><strong>JLPT N2</strong><span>150 phút</span></summary>
+      <ul>
+        <li><strong>90 phút</strong> · Ôn từ và kanji đến hạn, học bài ngữ pháp N2 kế tiếp trong tài liệu đang dùng, rồi đặt hai câu.</li>
+        <li><strong>60 phút</strong> · Làm một phần đọc và một phần nghe. So đáp án rồi ghi lại một lỗi bạn muốn sửa ở buổi sau.</li>
+      </ul>
+    </details>
+    <section class="study" aria-labelledby="study-title">
+      <div class="study-heading">
+        <div><h2 id="study-title">Tiếng Nhật kỹ thuật</h2><span class="muted">90 phút · Làm lần lượt từ trên xuống</span></div>
+        <span id="lesson-status" class="completion" role="status">${completeCount}/${day.tasks.length} mục đã xong</span>
+      </div>
+      <div class="study-steps">
+        ${day.baseline ? stage('Đánh giá đầu vào', '', 'Nói 60 giây trước khi mở video.', `
+          <p lang="ja" class="quote">${day.prompt}</p><p>${day.baseline}</p>
+          ${action(`interview/${id + 1}`, 'Mở phần ghi âm', 'text-link')}`,
+          { checks: [0], open: !test && nextCheck === 0 }) : ''}
+        ${stage('Học kiến thức', 20, rhythmTask(day, 0), `
+          <div class="resource-list">${day.resources.map(resourceCard).join('')}</div>
+          <p class="muted">Đã xác minh truy cập công khai ngày ${verifiedOn}.</p>
+          <h3>Ý cần nắm</h3><p lang="ja" class="quote">${day.jp}</p>
+          <ol class="concepts">${day.points.map(point => `<li>${point}</li>`).join('')}</ol>`,
+          { checks: theoryChecks, open: !test && nextCheck === (theoryChecks[0] ?? vocabIndex) })}
+        ${stage('Ôn từ vựng', 10, rhythmTask(day, 1), `
+          <p>Đọc thành tiếng, tự nhắc nghĩa, rồi mở câu mẫu để kiểm tra.</p>
+          <div class="word-grid compact">${day.words.map(word => wordCard(word)).join('')}</div>
+          ${action('vocabulary', 'Mở sổ từ vựng và tự đánh giá', 'text-link')}`,
+          { checks: [vocabIndex], open: !test && nextCheck === vocabIndex && theoryChecks.length > 0 })}
+        ${stage('Làm bài Java', 20, rhythmTask(day, 2), `
+          <p>${day.exercise}</p>
+          <p class="muted">Dùng JDK 21 và lưu tệp vào thư mục bài tập riêng.</p>
+          <div class="code-card"><div><strong>${day.file}</strong><button type="button" data-copy="code">Sao chép</button></div><pre><code>${esc(day.code)}</code></pre></div>
+          <div class="code-card"><div><strong>Terminal</strong><button type="button" data-copy="command">Sao chép</button></div><pre><code>${esc(day.command)}</code></pre></div>
+          <details class="detail-block"><summary>Xem kết quả đối chiếu</summary><p>${day.expected}</p></details>`,
+          { checks: labChecks, open: !test && labChecks.includes(nextCheck) })}
+        ${stage('Luyện nói tiếng Nhật', 30, `15 phút ${rhythmTask(day, 3)} · 15 phút ${rhythmTask(day, 4)}`, `
+          <p>Trong phần tự giải thích, dành 5–10 phút nói từ trí nhớ.</p>
+          <p lang="ja" class="quote">${day.prompt}</p>
+          <details class="detail-block"><summary>Mở câu mẫu để luyện đọc</summary>
+            <p lang="ja">${day.model}</p>
+            <p>Mẫu câu <span lang="ja">～とは、～という仕組みです</span> và <span lang="ja">～によって</span>.</p>
+          </details>
+          ${action(`interview/${id + 1}`, 'Luyện câu tiếp theo, ghi âm và tự chấm', 'text-link')}`,
+          { checks: speakingChecks, open: !test && speakingChecks.includes(nextCheck) })}
+        ${stage('Test cuối buổi', 10, entry.quiz.length && !quizRetries.has(id)
+          ? `Đã nộp · ${scoreOf(id, entry.quiz)}/${day.quiz.length} câu đúng`
+          : `Làm ${day.quiz.length} câu từ trí nhớ, rồi xem lời giải.`,
+          quizPage(id), { open: openTest, done: Boolean(entry.quiz.length) })}
+      </div>
+    </section>
+    <details class="session-log">
+      <summary><strong>Ghi lại buổi học</strong><span>Số phút, mức làm chủ và lỗi cần ôn</span></summary>
+      <form id="log-form" class="form-stack">
+        <label>Tổng số phút học<input type="number" min="0" max="1440" name="minutes" value="${entry.minutes}"></label>
+        <label>Mức làm chủ (tự đánh giá)<select name="level">${mastery.map((label, i) => `<option value="${i}" ${i === entry.level ? 'selected' : ''}>${i} · ${label}</option>`).join('')}</select></label>
+        <label>Minh chứng và lỗi cần ôn<textarea name="notes" maxlength="1500" rows="3" placeholder="Ví dụ: còn nhầm JDK và JVM.">${esc(entry.notes)}</textarea></label>
+        <button class="button secondary" type="submit">Lưu nhật ký</button>
+      </form>
+    </details>
+    <div class="session-footer">
+      ${action('roadmap', 'Xem lộ trình', 'text-link')}
+      ${action(`lesson/${id + 2}`, id === days.length - 1 ? 'Xem ngày nghỉ' : 'Buổi tiếp theo')}
+    </div>`;
 }
 
 const quizRetries = new Set();
@@ -399,9 +406,9 @@ function progressPage() {
     <button type="button" class="button ${item.done ? 'secondary' : 'primary'} small" data-review="${item.key}">${item.done ? 'Bỏ đánh dấu' : 'Đã ôn'}</button></div></article>`).join('')}</div>`;
   return `${title('Tiến độ học tập', 'Theo dõi điểm danh, điểm test, minh chứng và các lượt ôn cách quãng.')}
     <section class="metrics" aria-label="Tổng kết">
-      ${metric('calendar', 'rose', 'Điểm danh', `${attendedCount()}<span>/6 ngày</span>`, 'Tuần 01')}
-      ${metric('clock', 'lavender', 'Thời gian đã ghi', `${studiedMinutes}<span> phút</span>`, 'Từ nhật ký từng buổi')}
-      ${metric('target', 'mint', 'Hoàn thành checklist', `${days.filter((_, id) => finished(id)).length}<span>/6 bài</span>`, 'Bao gồm test cuối ngày')}
+      ${metric('calendar', 'Điểm danh', `${attendedCount()}<span>/6 ngày</span>`, 'Tuần 01')}
+      ${metric('clock', 'Thời gian đã ghi', `${studiedMinutes}<span> phút</span>`, 'Từ nhật ký từng buổi')}
+      ${metric('target', 'Hoàn thành checklist', `${days.filter((_, id) => finished(id)).length}<span>/6 bài</span>`, 'Bao gồm test cuối ngày')}
     </section>
     <div class="stack">
     <section class="panel padded">${heading('refresh', 'Lịch ôn cách quãng', 'Lịch tính từ ngày điểm danh. Nói lại từ trí nhớ trước khi mở câu mẫu.')}
@@ -436,9 +443,10 @@ function render(focus = false) {
     URL.revokeObjectURL(recordingUrl);
     recordingUrl = '';
   }
-  const { view, id, quiz } = route();
-  const pages = { overview, roadmap: roadmapPage, lesson: lessonPage, vocabulary: vocabularyPage, interview: interviewPage, progress: progressPage };
-  renderChrome(view);
+  const { view, id, quiz, resume } = route();
+  if (resume) history.replaceState(null, '', `#lesson/${id + 1}`);
+  const pages = { roadmap: roadmapPage, lesson: lessonPage, vocabulary: vocabularyPage, interview: interviewPage, progress: progressPage };
+  renderChrome(view, id);
   document.title = `${titles[view]} · IT日本語`;
   main.innerHTML = pages[view](id, quiz);
   if (focus) {
@@ -453,9 +461,23 @@ function render(focus = false) {
   }
 }
 
-function setCheckStatus(id) {
-  const status = document.querySelector('#lesson-status');
-  status.textContent = finished(id) ? 'Đã hoàn thành checklist và nộp test.' : 'Checklist và kết quả test được lưu riêng với điểm danh.';
+function setCheckStatus(id, checkbox) {
+  const entry = dayState(id);
+  const step = checkbox.closest('.study-step');
+  const stepDone = [...step.querySelectorAll('[data-check]')].every(item => item.checked);
+  const stepStatus = step.querySelector('.step-status');
+  stepStatus.classList.toggle('complete', stepDone);
+  stepStatus.setAttribute('aria-label', stepDone ? 'Đã xong' : 'Chưa xong');
+  stepStatus.innerHTML = stepDone ? icon('check', 13) : '';
+  if (stepDone && step.nextElementSibling) {
+    const next = step.nextElementSibling;
+    step.open = false;
+    next.open = true;
+    next.querySelector('summary').focus();
+  }
+  const total = days[id].tasks.length;
+  const checked = days[id].tasks.slice(0, -1).filter((_, i) => entry.checks[i]).length;
+  document.querySelector('#lesson-status').textContent = `${checked + Number(Boolean(entry.quiz.length))}/${total} mục đã xong`;
 }
 
 window.addEventListener('hashchange', () => render(true));
@@ -487,7 +509,7 @@ document.addEventListener('change', async event => {
     const entry = state.days[id] ??= dayState(id);
     entry.checks[Number(element.dataset.check)] = element.checked;
     save();
-    setCheckStatus(id);
+    setCheckStatus(id, element);
   }
   if (element.matches('[data-word]')) {
     const [word] = vocabulary[Number(element.dataset.word)];
@@ -532,6 +554,7 @@ document.addEventListener('submit', event => {
     save('Đã lưu bài test.');
     render();
     const banner = document.querySelector('#daily-test .result-banner');
+    banner.closest('.study-step').open = true;
     banner.tabIndex = -1;
     banner.focus();
   }
@@ -614,8 +637,11 @@ document.addEventListener('click', async event => {
     const entry = state.days[id] ??= dayState(id);
     entry.attended = entry.attended ? '' : today();
     save(entry.attended ? 'Đã điểm danh và tạo lịch ôn.' : 'Đã bỏ điểm danh.');
-    render();
-    document.querySelector('[data-attend]').focus({ preventScroll: true });
+    button.setAttribute('aria-pressed', Boolean(entry.attended));
+    button.classList.toggle('primary', !entry.attended);
+    button.classList.toggle('secondary', Boolean(entry.attended));
+    button.textContent = entry.attended ? 'Bỏ điểm danh' : 'Điểm danh hôm nay';
+    document.querySelector('#attendance-date').textContent = entry.attended ? `Đã điểm danh ${displayDate(entry.attended)}` : '';
   }
   if (button.matches('[data-retry]')) {
     quizRetries.add(id);

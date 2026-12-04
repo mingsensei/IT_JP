@@ -18,7 +18,7 @@ Mở [localhost:4173](http://127.0.0.1:4173). SPA dùng ES modules và chạy qu
 
 ## Học và lưu tiến độ
 
-- Bắt đầu với bài nói đầu vào ngày đầu. Mỗi buổi điểm danh, làm checklist, tự ghi số phút và minh chứng, rồi nộp test.
+- Trang đầu mở buổi tiếp theo của tuần 1. Điểm danh, mở từng bước theo thứ tự, làm test cuối buổi và ghi lại lỗi cần ôn. Dùng **Lộ trình** để xem các tuần hoặc mở lại một buổi.
 - Điểm danh tạo lịch ôn +1, +3, +7, +14 và +30 ngày. Mở **Tiến độ** để luyện lại và đánh dấu từng mốc.
 - Trong **Phỏng vấn**, trả lời từng câu, xem mẫu rồi tự chấm. Với bản ghi, tải xuống trước khi rời câu hỏi để lưu audio. Điểm trôi chảy chỉ dùng khi có bài nói.
 - Dữ liệu được lưu cục bộ theo từng trình duyệt và tên miền. Dùng **Tiến độ → Xuất bản sao** để chuyển dữ liệu từ localhost sang Vercel hoặc giữa các thiết bị. Tệp JSON không chứa audio.
