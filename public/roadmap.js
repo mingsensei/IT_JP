@@ -1,0 +1,31 @@
+export const phases = [
+  'Java nền tảng', 'Backend với Spring', 'Cơ sở dữ liệu', 'Frontend và realtime',
+  'Hạ tầng và tích hợp', 'Tiếng Nhật phỏng vấn',
+];
+
+export const roadmap = [
+  ['Java nền tảng', 'Java, JVM, JDK, kiểu dữ liệu, stack/heap, String', 'Giải thích luồng thực thi Java', 'Java JVM JDK 基本 解説'],
+  ['Lập trình hướng đối tượng', 'OOP, SOLID, abstract/interface, modifiers, overload/override', 'Giải thích bốn nguyên lý OOP', 'Java オブジェクト指向 SOLID'],
+  ['Collections và Streams', 'List, Set, HashMap, equals/hashCode, generics, streams, lambda', 'So sánh và chọn collection', 'Java コレクション List Map Set'],
+  ['Ngoại lệ và luồng', 'Exception, thread, synchronization, GC, Python cơ bản', 'Giải thích xử lý ngoại lệ', 'Java 例外処理 スレッド GC'],
+  ['HTTP và REST', 'HTTP, REST, status code, MVC, Maven, DTO', 'Theo dấu một HTTP request', 'REST API HTTP 仕組み'],
+  ['Spring Boot và DI', 'IoC, DI, bean, annotation, phân tầng', 'Giải thích constructor injection', 'Spring Boot DI 入門'],
+  ['JPA và Hibernate', 'JDBC, ORM, JPA/Hibernate, lazy/eager, N+1', 'Đọc SQL sinh ra và giải thích cách sửa N+1', 'Spring Data JPA Hibernate N+1'],
+  ['Bảo mật ứng dụng', 'Spring Security, JWT, xác thực/phân quyền, validation, ngoại lệ, CORS/CSRF, XSS, SQL injection', 'Theo dấu luồng xác thực', 'Spring Security JWT 認証'],
+  ['SQL và truy vấn', 'Khóa, JOIN, GROUP BY, truy vấn con, MySQL/PostgreSQL', 'Viết và giải thích truy vấn', 'SQL JOIN GROUP BY キノコード'],
+  ['Index và tối ưu', 'Index, chuẩn hóa, EXPLAIN, phân trang', 'Giải thích kế hoạch truy vấn', 'データベース インデックス 正規化'],
+  ['Giao dịch và đồng thời', 'ACID, isolation, khóa, deadlock, race condition, đặt bàn trùng', 'Kiểm tra đặt bàn đồng thời', 'トランザクション ACID 排他制御'],
+  ['Redis và cache', 'Cache-aside, TTL, invalidation, hit/miss', 'Giải thích vòng đời cache thực đơn', 'Redis キャッシュ 入門'],
+  ['HTML và CSS', 'HTML ngữ nghĩa, box model, Flex/Grid, responsive', 'Giải thích bố cục trên điện thoại', 'CSS Flexbox Grid レスポンシブ'],
+  ['JavaScript và TypeScript', 'Promise, async/await, event loop', 'Giải thích luồng bất đồng bộ', 'JavaScript 非同期処理 Promise'],
+  ['React và giao diện', 'Props, state, hooks, rendering, Vite, Tailwind, react-konva', 'Giải thích sơ đồ bàn', 'React Hooks 入門'],
+  ['Realtime và PWA', 'WebSocket, SSE, webhook, PWA, service worker, push, VAPID, Cloudinary/WebP', 'So sánh các cách cập nhật realtime', 'WebSocket SSE Webhook PWA 仕組み'],
+  ['AWS và Nginx', 'EC2, IP, DNS, HTTPS, Nginx reverse proxy', 'Theo dấu lưu lượng triển khai', 'AWS EC2 DNS Nginx 入門'],
+  ['Docker', 'Image, container, Dockerfile, Compose', 'Đóng gói ứng dụng mẫu', 'Docker 入門 仕組み'],
+  ['Git và CI/CD', 'Branch, merge/rebase, conflict, Actions, runner, PM2, rollback, logging, Postman, testing', 'Giải thích release và rollback', 'GitHub Actions CI CD 入門'],
+  ['AI và tích hợp', 'LLM, RAG, retrieval, embeddings nếu có, hallucination, JSON schema, WhatsApp, HMAC, OTP, rate limiting', 'Giải thích pipeline AI thực tế', 'RAG 仕組み 生成AI Webhook'],
+  ['Giới thiệu bản thân', 'Động lực, điểm mạnh/yếu, học bổng', 'Giới thiệu trong 90 giây', 'ITエンジニア 新卒 面接 自己紹介'],
+  ['Kể về kỳ thực tập', 'FPT, Intra-mart, đặc tả, teamwork, báo cáo', 'Giải thích kỳ thực tập trong 3 phút', 'エンジニア 新卒 面接 報連相'],
+  ['Trình bày dự án', 'Kiến trúc Riverside, đánh đổi, lỗi, kiểm thử, cải tiến', 'Trình bày dự án trong 5 phút', 'システム設計 説明 エンジニア'],
+  ['Phỏng vấn thử', 'Câu hỏi đào sâu và tiếng Nhật công sở', 'Phỏng vấn thử 30–45 phút', 'ITエンジニア ビジネス日本語 面接'],
+];
