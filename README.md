@@ -1,6 +1,6 @@
 # IT日本語
 
-SPA học tiếng Nhật kỹ thuật theo [lộ trình 24 tuần](public/roadmap.js). Tuần 1 có sáu buổi học và một ngày nghỉ. Tuần 2–24 có mục tiêu, đầu ra và từ khóa tìm video. Hãy xác minh tài nguyên từng tuần trước khi đưa vào bài.
+SPA học tiếng Nhật kỹ thuật theo [lộ trình Java Backend 4 tháng (16 tuần)](public/roadmap.js). Tuần 1 có sáu buổi học và một ngày nghỉ. Tuần 2–16 có mục tiêu, đầu ra và từ khóa tìm video. Hãy xác minh tài nguyên từng tuần trước khi đưa vào bài.
 
 ## Mở trên máy
 

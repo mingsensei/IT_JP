@@ -1,4 +1,4 @@
-import { phases, roadmap } from './roadmap.js';
+import { phases, roadmap, weeksPerMonth } from './roadmap.js';
 import { days, mastery, resources, rubric, verifiedOn, vocabulary } from './week1.js';
 
 const icons = {
@@ -175,18 +175,19 @@ function renderChrome(view, id) {
 }
 
 function roadmapPage() {
-  return `${title('Lộ trình 24 tuần', 'Tháng 12/2026 – tháng 05/2027 · 216 giờ tiếng Nhật kỹ thuật · Hướng tới N2 tháng 07/2027.')}
-    <div class="roadmap-grid">${phases.map((phase, p) => `<section class="panel phase"><div class="panel-header"><div><h2>${phase}</h2><p>Tuần ${p * 4 + 1}–${p * 4 + 4}</p></div>${icon('map', 21)}</div>
-      ${roadmap.slice(p * 4, p * 4 + 4).map(([name, terms, output, search], i) => {
-        const number = p * 4 + i + 1;
+  const technicalHours = roadmap.length * days.length * 1.5;
+  return `${title(`Lộ trình ${phases.length} tháng · Java Backend`, `${roadmap.length} tuần · ${technicalHours} giờ tiếng Nhật kỹ thuật · Hướng tới N2 tháng 07/2027.`)}
+    <div class="roadmap-grid">${phases.map((phase, p) => `<section class="panel phase"><div class="panel-header"><div><h2>Tháng ${p + 1} · ${phase}</h2><p>Tuần ${p * weeksPerMonth + 1}–${(p + 1) * weeksPerMonth}</p></div>${icon('map', 21)}</div>
+      ${roadmap.slice(p * weeksPerMonth, (p + 1) * weeksPerMonth).map(([name, terms, output, search], i) => {
+        const number = p * weeksPerMonth + i + 1;
         return `<details class="roadmap-week" ${number === 1 ? 'open' : ''}><summary><span>Tuần ${String(number).padStart(2, '0')}</span><strong>${name}</strong></summary><div class="roadmap-detail">
           <p>${terms}</p><p><strong>Đầu ra</strong> · ${output}</p>
           ${number === 1 ? `<ol class="week-agenda">${days.map((day, id) => `<li>${action(`lesson/${id + 1}`, day.title, 'text-link')}${finished(id) ? ` <span class="muted">· Đã xong</span>` : ''}</li>`).join('')}<li>${action('lesson/7', 'Chủ nhật nghỉ', 'text-link')}</li></ol>` : `<p class="muted">Bài học chi tiết sẽ được soạn theo tiến độ.</p><a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=${encodeURIComponent(search)}">Tìm trên YouTube · chưa kiểm chứng video</a>`}
         </div></details>`;
       }).join('')}</section>`).join('')}</div>
     <section class="panel padded learning-rules">${heading('flag', 'Mục tiêu dài hạn')}
-      <p><strong>Từ vựng</strong> · 300–500 thuật ngữ chủ động cùng mẫu câu N3. Tập định nghĩa, giải thích cơ chế, nêu mục đích, ví dụ và đánh đổi.</p>
-      <p><strong>Kỹ năng nói theo tháng</strong> · 1 phút, 2–3 phút, trả lời tự phát, thảo luận 10–15 phút, trình bày kiến trúc, phỏng vấn 30–45 phút.</p>
+      <p><strong>Từ vựng</strong> · 200–300 thuật ngữ chủ động cùng mẫu câu N3. Tập định nghĩa, giải thích cơ chế, nêu mục đích, ví dụ và đánh đổi.</p>
+      <p><strong>Kỹ năng nói theo tháng</strong> · Tháng 1 nói 1 phút. Tháng 2 giải thích API trong 2–3 phút. Tháng 3 thảo luận kỹ thuật 10–15 phút. Tháng 4 trình bày kiến trúc và phỏng vấn thử 30–45 phút.</p>
       <p><strong>Minh chứng</strong> · Mục tiêu mức 3 cho kiến thức lõi, mức 4 cho nội dung về dự án của mình. Đối chiếu hành vi triển khai và tình trạng chứng chỉ trước khi trình bày trong phỏng vấn.</p>
     </section>`;
 }
@@ -233,7 +234,7 @@ const rhythmTask = (day, index) => day.rhythm[index].split(' · ')[1];
 
 function lessonPage(id, test) {
   const day = days[id];
-  const weekNav = `<p class="week-line">Tuần 1 / 24 · Java nền tảng</p>${dayNav(id, 'lesson', 7)}`;
+  const weekNav = `<p class="week-line">Tuần 1 / ${roadmap.length} · ${roadmap[0][0]}</p>${dayNav(id, 'lesson', 7)}`;
   if (!day) return `${weekNav}${title('Chủ nhật nghỉ', 'Giữ ngày nghỉ để học đều. Để các lượt ôn tới buổi học tiếp theo.')}
     <div class="inline-actions">${action('roadmap', 'Xem lộ trình')}${action('progress', 'Xem lịch ôn', 'button secondary')}</div>`;
 
