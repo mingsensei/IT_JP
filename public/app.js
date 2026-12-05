@@ -42,6 +42,23 @@ const plusDays = (value, count) => {
   return date.toISOString().slice(0, 10);
 };
 
+function validGrade(grade) {
+  if (!record(grade) || !isDate(grade.date) || !record(grade.scores)) return null;
+  const scores = Object.fromEntries(rubric.flatMap(([key]) => isNumber(grade.scores[key], 0, 20) ? [[key, grade.scores[key]]] : []));
+  const count = Object.keys(scores).length;
+  if (count < 4) return null;
+  return {
+    date: grade.date,
+    scores,
+    total: Object.values(scores).reduce((sum, value) => sum + value, 0),
+    max: count * 20,
+    feedback: shortText(grade.feedback, 500),
+    missing: (Array.isArray(grade.missing) ? grade.missing : []).map(item => shortText(item, 160)).filter(Boolean).slice(0, 3),
+    corrected: shortText(grade.corrected, 400),
+    heard: shortText(grade.heard, 400),
+  };
+}
+
 function validatedProgress(input) {
   if (!record(input) || input.version !== 1 ||
       !['days', 'words', 'reviews', 'interviews'].every(key => record(input[key]))) {
@@ -71,6 +88,7 @@ function validatedProgress(input) {
         clean.days[id].review = {
           mode: entry.review.mode === 'typed' ? 'typed' : 'spoken',
           answers: day.review.map((_, i) => shortText(entry.review.answers?.[i], 1000)),
+          grades: day.review.map((_, i) => validGrade(entry.review.grades?.[i])),
         };
       }
     }
@@ -114,7 +132,7 @@ function notify(message) {
 const progressState = document.querySelector('#progress-state');
 const progressMessage = progressState.querySelector('span');
 const retryProgress = progressState.querySelector('button');
-const controlSelector = '[data-check], [data-word], [data-review-mode], [data-review-answer], [data-attend], [data-retry], [data-practice-again], [data-review], #quiz-form button, #log-form button, #interview-form button[type="submit"], #score-form button';
+const controlSelector = '[data-check], [data-word], [data-review-mode], [data-review-answer], [data-grade], [data-attend], [data-retry], [data-practice-again], [data-review], #quiz-form button, #log-form button, #interview-form button[type="submit"], #score-form button';
 
 const progress = createProgressStore({
   read: () => state,
@@ -421,12 +439,24 @@ function lessonPage(id, requestedStep) {
 
 const quizRetries = new Set();
 
-const reviewState = id => dayState(id).review ?? { mode: 'spoken', answers: days[id].review.map(() => '') };
+const reviewState = id => dayState(id).review ?? { mode: 'spoken', answers: days[id].review.map(() => ''), grades: days[id].review.map(() => null) };
+
+function gradeResult(grade) {
+  if (!grade) return '';
+  return `<div class="ai-result">
+    <div class="ai-head"><strong>${grade.total}<span>/${grade.max}</span></strong><span class="muted">AI chấm · ${displayDate(grade.date)}</span></div>
+    <ul class="ai-scores">${rubric.filter(([key]) => key in grade.scores).map(([key, label]) => `<li><span>${label}</span><b>${grade.scores[key]}/20</b></li>`).join('')}</ul>
+    ${grade.heard ? `<p class="muted">AI nghe được: <span lang="ja">${esc(grade.heard)}</span></p>` : ''}
+    <p>${esc(grade.feedback)}</p>
+    ${grade.missing.length ? `<ul class="ai-missing">${grade.missing.map(item => `<li>${esc(item)}</li>`).join('')}</ul>` : ''}
+    ${grade.corrected ? `<p class="ai-label">Câu đã sửa</p><p class="quote" lang="ja">${esc(grade.corrected)}</p>` : ''}
+  </div>`;
+}
 
 function reviewSet(id) {
   const day = days[id];
   const due = reviews().find(item => item.id === id && !item.done && item.due <= today());
-  const { mode, answers } = reviewState(id);
+  const { mode, answers, grades } = reviewState(id);
   const modes = [['spoken', 'Nói', 'mic'], ['typed', 'Viết', 'book']];
   return `<section class="review-block" id="review-set" aria-labelledby="review-title" tabindex="-1">
     <div class="review-toolbar">
@@ -441,6 +471,8 @@ function reviewSet(id) {
       ${mode === 'typed'
         ? `<label class="review-answer"><span class="sr-only">Câu trả lời cho câu ${i + 1}</span><textarea lang="ja" rows="2" maxlength="1000" data-review-answer="${i}" placeholder="日本語で2〜3文で答えてください。">${esc(answers[i])}</textarea></label>`
         : recordingControls('Ghi âm câu trả lời', false)}
+      <div class="ai-grade"><button type="button" class="button secondary small" data-grade="${i}">${icon('target', 16)}${grades[i] ? 'Chấm lại bằng AI' : 'Chấm bằng AI'}</button>
+        <div class="ai-output" aria-live="polite">${gradeResult(grades[i])}</div></div>
       <details><summary>Xem câu trả lời mẫu</summary><p lang="ja" class="quote">${answer}</p></details>
     </li>`).join('')}</ol>
     ${due ? `<div class="review-due"><span>Lượt ôn +${due.gap} ngày đến hạn ${displayDate(due.due)}.</span>
@@ -621,7 +653,7 @@ document.addEventListener('change', event => {
   if (element.matches('[data-review-answer]')) {
     const entry = state.days[id] ??= dayState(id);
     const review = entry.review = structuredClone(reviewState(id));
-    review.answers[Number(element.dataset.reviewAnswer)] = element.value.trim();
+    review.answers[Number(element.dataset.reviewAnswer)] = element.value.trim().slice(0, 1000);
     save('Đã lưu câu trả lời.');
   }
   if (element.matches('[data-word]')) {
@@ -683,6 +715,55 @@ document.addEventListener('submit', event => {
   }
 });
 
+const gradeErrors = {
+  missing_access: 'Mở app bằng liên kết riêng để dùng AI chấm.',
+  not_configured: 'Máy chủ chưa cấu hình khóa AI.',
+  empty_answer: 'AI không nhận được câu trả lời. Hãy nói hoặc viết lại.',
+  invalid_audio: 'Bản ghi không hợp lệ hoặc quá dài. Hãy ghi lại ngắn hơn.',
+  too_large: 'Bản ghi quá dài. Hãy trả lời trong khoảng 1 phút.',
+};
+
+async function gradeAnswer(button, id) {
+  const index = Number(button.dataset.grade);
+  const card = button.closest('.review-card');
+  const { mode } = reviewState(id);
+  const form = new FormData();
+  form.append('day', String(id));
+  form.append('question', String(index));
+  if (mode === 'typed') {
+    const answer = card.querySelector('[data-review-answer]').value.trim();
+    if (!answer) return notify('Viết câu trả lời trước khi chấm.');
+    form.append('answer', answer);
+  } else {
+    const clip = card.querySelector('[data-recorder]')?.clip;
+    if (!clip) return notify('Ghi âm câu trả lời trước khi chấm.');
+    if (recording) recording.recorder.stop();
+    form.append('audio', clip, `answer.${clip.type.includes('mp4') ? 'm4a' : clip.type.includes('ogg') ? 'ogg' : 'webm'}`);
+  }
+  const label = button.innerHTML;
+  button.disabled = true;
+  button.textContent = 'AI đang chấm…';
+  try {
+    const response = await fetch('/api/grade', { method: 'POST', body: form, credentials: 'same-origin', signal: AbortSignal.timeout(45000) });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(gradeErrors[result.error] ?? 'AI chưa chấm được. Thử lại sau ít phút.');
+    const grade = validGrade({ ...result, date: today() });
+    if (!grade) throw new Error('AI trả về kết quả không hợp lệ. Thử lại.');
+    const entry = state.days[id] ??= dayState(id);
+    const review = entry.review = structuredClone(reviewState(id));
+    if (mode === 'typed') review.answers[index] = card.querySelector('[data-review-answer]').value.trim().slice(0, 1000);
+    review.grades[index] = grade;
+    save('Đã lưu kết quả AI chấm.');
+    if (card.isConnected) card.querySelector('.ai-output').innerHTML = gradeResult(grade);
+    button.innerHTML = `${icon('target', 16)}Chấm lại bằng AI`;
+  } catch (error) {
+    notify(error.name === 'TimeoutError' ? 'AI phản hồi quá lâu. Thử lại.' : error.message);
+    button.innerHTML = label;
+  } finally {
+    button.disabled = !progress.ready;
+  }
+}
+
 async function toggleRecording(button) {
   if (recording) {
     const current = recording.button === button;
@@ -719,6 +800,7 @@ async function toggleRecording(button) {
       }
       const clip = new Blob(chunks, { type: recorder.mimeType });
       const extension = clip.type.includes('mp4') ? 'm4a' : clip.type.includes('ogg') ? 'ogg' : 'webm';
+      button.closest('[data-recorder]').clip = clip;
       const url = URL.createObjectURL(clip);
       recordingUrls.add(url);
       output.innerHTML = `<audio controls aria-label="Bản ghi luyện nói" src="${url}"></audio><a download="luyen-noi-${today()}.${extension}" href="${url}">Tải bản ghi</a>`;
@@ -766,6 +848,7 @@ document.addEventListener('click', async event => {
     updatePractice(id);
   }
   if (button.matches('[data-record]')) await toggleRecording(button);
+  if (button.matches('[data-grade]')) await gradeAnswer(button, id);
   if (button.matches('[data-expand]')) {
     const open = button.getAttribute('aria-pressed') !== 'true';
     document.querySelectorAll('.review-card details').forEach(detail => { detail.open = open; });

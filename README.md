@@ -24,6 +24,12 @@ Mở [localhost:4173](http://127.0.0.1:4173). SPA dùng ES modules và chạy qu
 - Mở app bằng liên kết riêng một lần để trình duyệt có quyền vào workspace cá nhân. Tiến độ ghi trực tiếp vào Supabase. Audio tải xuống trong phần luyện nói.
 - Nội dung lộ trình nằm trong `public/roadmap.js`. Bài giảng, bài tập, từ vựng, test và nguồn đã xác minh của tuần 1 nằm trong `public/week1.js`.
 
+## Chấm câu trả lời bằng AI
+
+Trong bộ 7 câu ôn tập, nút **Chấm bằng AI** gửi câu viết hoặc bản ghi tới `api/grade.mjs`. Hàm này dùng Groq: `whisper-large-v3-turbo` chép lời bản ghi tiếng Nhật, sau đó `openai/gpt-oss-120b` chấm theo các tiêu chí tự chấm, nhận xét bằng tiếng Việt và đưa câu đã sửa. Kết quả được lưu cùng tiến độ.
+
+Đặt `GROQ_API_KEY` trên Vercel và chỉ giữ ở phía máy chủ. Có thể đổi model bằng `GROQ_MODEL` và `GROQ_SPEECH_MODEL`. Hàm chỉ chấm cho trình duyệt đã mở workspace bằng liên kết riêng.
+
 ## Cấu hình lưu tiến độ
 
 Chạy `db/progress.sql` bằng quyền quản trị. Đặt mật khẩu cho role `itnihongo_app` và cấu hình `DATABASE_URL` trên Vercel bằng kết nối **Transaction pooler** của Supabase (cổng 6543) với role này. Đặt `DATABASE_CA_CERT` thành nội dung PEM của chứng chỉ CA Supabase. Giữ cả hai biến ở phía máy chủ.

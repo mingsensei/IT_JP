@@ -194,7 +194,8 @@ input:disabled { opacity: .6; }
 .quiz-feedback { font-size: .9rem; margin-top: 4px; }
 .result-banner { background: var(--soft); color: var(--accent); padding: 9px 12px; border-radius: 9px; margin-bottom: 10px; }
 .typed-answer, .notes-cell { white-space: pre-wrap; overflow-wrap: anywhere; }
-#recording { display: grid; gap: 6px; }
+.recording-output { display: grid; gap: 6px; justify-items: start; }
+.recording-output:not(:empty) { margin-top: 6px; }
 audio { width: 100%; max-width: 360px; }
 
 .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
@@ -231,6 +232,19 @@ button:disabled, select:disabled, input:disabled { cursor: default; opacity: .65
 .mode-switch label:has(input:focus-visible) { outline: 3px solid #426ac4; outline-offset: 1px; }
 .review-card .recording-box { margin: 4px 0 6px; padding: 0; border: 0; }
 .review-answer textarea { margin: 2px 0 6px; }
+.ai-grade { margin: 4px 0 6px; }
+.ai-output:empty { display: none; }
+.ai-result { margin-top: 8px; padding: 12px 14px; border-radius: 10px; border: 1px solid #c9d8cf; background: #f8fbf9; }
+.ai-result > p { margin-top: 6px; }
+.ai-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.ai-head strong { font-size: 1.5rem; color: var(--accent); letter-spacing: -.02em; }
+.ai-head strong span { font-size: .9rem; color: var(--muted); font-weight: 600; }
+.ai-scores { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
+.ai-scores li { display: inline-flex; gap: 6px; padding: 2px 9px; border-radius: 99px; background: white; border: 1px solid var(--line); font-size: .8125rem; }
+.ai-scores b { color: var(--accent); }
+.ai-missing { margin: 6px 0 0; padding-left: 20px; font-size: .92rem; }
+.ai-label { font-size: .8125rem; font-weight: 700; color: var(--muted); }
+.ai-result .quote { margin: 4px 0 0; }
 .review-due { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding: 10px 12px; border-radius: 9px; background: #fffaeb; border: 1px solid #e8d9a8; }
 .review-toolbar { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 10px; }
 .review-set { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
