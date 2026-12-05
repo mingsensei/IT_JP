@@ -1,6 +1,6 @@
 import { createProgressStore } from './progress.js';
 import { phases, roadmap, weeksPerMonth } from './roadmap.js';
-import { days, mastery, resources, rubric, verifiedOn, vocabulary } from './week1.js';
+import { days, mastery, resources, reviewAngles, rubric, verifiedOn, vocabulary } from './week1.js';
 
 const icons = {
   map: '<path d="m3 7 6-4 6 4 6-4v14l-6 4-6-4-6 4V7Zm6-4v14m6-10v14"/>',
@@ -22,7 +22,7 @@ const esc = (value = '') => String(value).replace(/[&<>"']/g, char => ({
 })[char]);
 const weekdays = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
 const titles = {
-  lesson: 'Buổi học', roadmap: 'Lộ trình', vocabulary: 'Từ vựng', progress: 'Tiến độ',
+  lesson: 'Buổi học', roadmap: 'Lộ trình', vocabulary: 'Từ vựng', progress: 'Tiến độ', review: 'Ôn tập',
 };
 const intervals = [1, 3, 7, 14, 30];
 const blank = () => ({ version: 1, days: {}, words: {}, reviews: {}, interviews: {} });
@@ -162,6 +162,10 @@ function route() {
     const day = isNumber(id, 1, count) ? id - 1 : 0;
     const step = view === 'interview' ? 3 : steps.findIndex(([key]) => key === extra);
     return { view: 'lesson', id: day, step: step < 0 ? undefined : step, resume: view === 'interview' };
+  }
+  if (view === 'review') {
+    const id = Number(value);
+    return { view, id: isNumber(id, 1, days.length) ? id - 1 : 0 };
   }
   if (['roadmap', 'vocabulary', 'progress'].includes(view)) return { view, id: 0 };
   return { view: 'lesson', id: nextDay() - 1, resume: true };
@@ -345,6 +349,7 @@ function lessonPage(id, requestedStep) {
       <details class="detail-block"><summary>Đối chiếu sau khi chạy</summary><p lang="ja">${day.expected}</p></details>`,
     () => `
       <div id="speaking-practice">${interviewPractice(id)}</div>
+      <a class="review-link" href="#review/${id + 1}">${icon('refresh', 18)}<span><strong>Bộ 7 câu ôn tập</strong><small>What · Why · How · When · Pros &amp; Cons · Comparison · Example</small></span></a>
       ${recordingControls('Ghi âm phần luyện nói')}
       <details class="detail-block">
         <summary>Tự chấm và lưu bài nói</summary>
@@ -408,6 +413,24 @@ function lessonPage(id, requestedStep) {
 }
 
 const quizRetries = new Set();
+
+function reviewPage(id) {
+  const day = days[id];
+  const due = reviews().filter(item => item.id === id && !item.done && item.due <= today());
+  return `${title(`Ôn tập · ${day.title}`, 'Bảy câu theo khung What → Example. Nói to câu trả lời bằng tiếng Nhật trước, rồi mới mở câu mẫu để đối chiếu.', `Buổi ${id + 1} · <span lang="ja">${day.jp}</span>`)}
+    <nav class="review-days" aria-label="Chọn bài để ôn">${days.map((item, i) => `<a href="#review/${i + 1}" ${i === id ? 'aria-current="page"' : ''}>${i + 1}. ${item.title}</a>`).join('')}</nav>
+    <div class="review-toolbar"><span class="muted">Mục tiêu fresher: trả lời được cả 7 câu, mỗi câu 2–3 câu tiếng Nhật.</span>
+      <button type="button" class="button secondary small" data-expand aria-pressed="false">Mở tất cả câu mẫu</button></div>
+    <ol class="review-set">${day.review.map(([question, answer], i) => `<li class="panel review-card">
+      <div class="review-angle"><span class="angle-tag">${i + 1} · ${reviewAngles[i][0]}</span><span class="muted">${reviewAngles[i][1]}</span></div>
+      <p class="review-question" lang="ja">${question}</p>
+      <details><summary>Xem câu trả lời mẫu</summary><p lang="ja" class="quote">${answer}</p></details>
+    </li>`).join('')}</ol>
+    <div class="session-footer">
+      ${action(stepUrl(id, 3), 'Luyện nói của buổi này', 'button secondary')}
+      ${due.length ? `<button type="button" class="button primary" data-review="${due[0].key}" data-review-next>Đã ôn lượt +${due[0].gap} ngày</button>` : action('progress', 'Về lịch ôn')}
+    </div>`;
+}
 
 function vocabularyPage() {
   return `${title('Sổ tay từ vựng', 'Tuần 1 · Luyện cách đọc, cụm từ và câu mẫu tiếng Nhật.')}
@@ -475,7 +498,7 @@ function progressPage() {
   const studiedMinutes = days.reduce((sum, _, id) => sum + dayState(id).minutes, 0);
   const reviewList = items => `<div class="review-list">${items.map(item => `<article class="review-row">
     <div><strong>${item.day.title}</strong><small>+${item.gap} ngày · ${displayDate(item.due)}${item.done ? ` · Đã ôn ${displayDate(item.done)}` : ''}</small></div>
-    <div class="inline-actions">${action(stepUrl(item.id, 3), 'Câu luyện nói', 'button secondary small')}
+    <div class="inline-actions">${action(`review/${item.id + 1}`, 'Ôn 7 câu', 'button secondary small')}
     <button type="button" class="button ${item.done ? 'secondary' : 'primary'} small" data-review="${item.key}">${item.done ? 'Bỏ đánh dấu' : 'Đã ôn'}</button></div></article>`).join('')}</div>`;
   return `${title('Tiến độ học tập', 'Theo dõi điểm danh, điểm test, minh chứng và các lượt ôn cách quãng.')}
     <section class="metrics" aria-label="Tổng kết">
@@ -484,7 +507,7 @@ function progressPage() {
       ${metric('target', 'Hoàn thành checklist', `${days.filter((_, id) => finished(id)).length}<span>/6 bài</span>`, 'Bao gồm test cuối ngày', days.filter((_, id) => finished(id)).length / days.length)}
     </section>
     <div class="stack">
-    <section class="panel padded">${heading('refresh', 'Lịch ôn cách quãng', 'Lịch tính từ ngày điểm danh. Nói lại từ trí nhớ trước khi mở câu mẫu.')}
+    <section class="panel padded">${heading('refresh', 'Lịch ôn cách quãng', 'Lịch tính từ ngày điểm danh. Mỗi lượt ôn trả lời 7 câu What → Example từ trí nhớ trước khi mở câu mẫu.')}
       <h3>Đến hạn (${due.length})</h3>${due.length ? reviewList(due) : '<p class="muted">Hiện chưa có lượt ôn đến hạn.</p>'}
       ${upcoming.length ? `<details class="detail-block" open><summary>Sắp tới (${upcoming.length})</summary>${reviewList(upcoming)}</details>` : ''}
       ${done.length ? `<details class="detail-block"><summary>Đã ôn (${done.length})</summary>${reviewList(done)}</details>` : ''}
@@ -520,7 +543,7 @@ function render(focus = false) {
   if (view === 'lesson' && (resume || (step === undefined && activeStep !== undefined))) {
     history.replaceState(null, '', `#${activeStep === undefined ? `lesson/${id + 1}` : stepUrl(id, activeStep)}`);
   }
-  const pages = { roadmap: roadmapPage, lesson: lessonPage, vocabulary: vocabularyPage, progress: progressPage };
+  const pages = { roadmap: roadmapPage, lesson: lessonPage, vocabulary: vocabularyPage, progress: progressPage, review: reviewPage };
   renderChrome(view, id);
   document.title = `${titles[view]} · IT日本語`;
   main.innerHTML = pages[view](id, activeStep);
@@ -704,6 +727,12 @@ document.addEventListener('click', async event => {
     updatePractice(id);
   }
   if (button.matches('[data-record]')) await toggleRecording(button);
+  if (button.matches('[data-expand]')) {
+    const open = button.getAttribute('aria-pressed') !== 'true';
+    document.querySelectorAll('.review-card details').forEach(detail => { detail.open = open; });
+    button.setAttribute('aria-pressed', open);
+    button.textContent = open ? 'Ẩn tất cả câu mẫu' : 'Mở tất cả câu mẫu';
+  }
   if (button.matches('[data-review]')) {
     const item = reviews().find(review => review.key === button.dataset.review);
     if (!item) return;
