@@ -20,7 +20,7 @@ const icon = (name, size = 20) => `<svg width="${size}" height="${size}" viewBox
 const esc = (value = '') => String(value).replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[char]);
-const weekdays = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
+const dayLabel = id => `Day ${id + 1}`;
 const titles = {
   lesson: 'Buổi học', roadmap: 'Lộ trình', vocabulary: 'Từ vựng', progress: 'Tiến độ',
 };
@@ -226,7 +226,7 @@ function roadmapPage() {
         const current = number === 1 ? `<em class="week-status">Đang học · ${days.filter((_, id) => finished(id)).length}/${days.length}</em>` : '';
         return `<details class="roadmap-week" ${number === 1 ? 'open' : ''}><summary><span>Tuần ${String(number).padStart(2, '0')}</span><strong>${name}</strong>${current}</summary><div class="roadmap-detail">
           <p>${terms}</p><p><strong>Đầu ra</strong> · ${output}</p>
-          ${number === 1 ? `<ol class="week-agenda">${days.map((day, id) => `<li${finished(id) ? ' class="done"' : ''}><span class="agenda-day">${weekdays[id]}</span>${action(`lesson/${id + 1}`, day.title, 'text-link')}${finished(id) ? `<span class="agenda-done">${icon('check', 14)} Đã xong</span>` : ''}</li>`).join('')}<li><span class="agenda-day">${weekdays[6]}</span>${action('lesson/7', 'Nghỉ', 'text-link')}</li></ol>` : `<p class="muted">Bài học chi tiết sẽ được soạn theo tiến độ.</p><a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=${encodeURIComponent(search)}">Tìm trên YouTube · chưa kiểm chứng video</a>`}
+          ${number === 1 ? `<ol class="week-agenda">${days.map((day, id) => `<li${finished(id) ? ' class="done"' : ''}><span class="agenda-day">${dayLabel(id)}</span>${action(`lesson/${id + 1}`, day.title, 'text-link')}${finished(id) ? `<span class="agenda-done">${icon('check', 14)} OK</span>` : ''}</li>`).join('')}<li><span class="agenda-day">${dayLabel(days.length)}</span>${action('lesson/7', 'Nghỉ', 'text-link')}</li></ol>` : `<p class="muted">Bài học chi tiết sẽ được soạn theo tiến độ.</p><a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=${encodeURIComponent(search)}">Tìm trên YouTube · chưa kiểm chứng video</a>`}
         </div></details>`;
       }).join('')}</section>`).join('')}</div>
     <section class="panel padded learning-rules">${heading('flag', 'Mục tiêu dài hạn')}
@@ -248,13 +248,14 @@ function roadmapPage() {
     </section>`;
 }
 
+const dayTab = i => {
+  const done = i < days.length && finished(i);
+  return `<a href="#lesson/${i + 1}" data-day-tab="${i}"${done ? ' class="done"' : ''} aria-label="${dayLabel(i)} · ${days[i]?.title ?? 'Ngày nghỉ'}${done ? ' · Đã học xong' : ''}" ${i === dayTab.current ? 'aria-current="page"' : ''}>
+      <span>${dayLabel(i)}</span>${done ? `<span class="day-ok">${icon('check', 12)} OK</span>` : ''}</a>`;
+};
 const dayNav = id => {
-  const labels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-  return `<nav class="day-tabs" aria-label="Chọn buổi học">${weekdays.map((label, i) => {
-    const done = i < days.length && finished(i) && dayState(i).attended;
-    return `<a href="#lesson/${i + 1}" aria-label="${label} · ${days[i]?.title ?? 'Ngày nghỉ'}${done ? ' · Đã xong' : ''}" ${i === id ? 'aria-current="page"' : ''}>
-      <span class="day-short" aria-hidden="true">${labels[i]}</span><span class="day-long" aria-hidden="true">${label}</span>${done ? icon('check', 13) : ''}</a>`;
-  }).join('')}</nav>`;
+  dayTab.current = id;
+  return `<nav class="day-tabs" aria-label="Chọn buổi học">${Array.from({ length: days.length + 1 }, (_, i) => dayTab(i)).join('')}</nav>`;
 };
 const wordCard = (id, showLevel = false) => {
   const [word, reading, meaning, phrase, example] = vocabulary[id];
@@ -325,7 +326,9 @@ function updateLessonCount(id) {
   const entry = dayState(id);
   const complete = days[id].tasks.slice(0, -1).filter((_, i) => entry.checks[i]).length + Number(Boolean(entry.quiz.length));
   const status = document.querySelector('#lesson-status');
-  if (status) status.textContent = `${complete}/${days[id].tasks.length} mục đã xong`;
+  if (status) status.textContent = finished(id) ? 'Đã học xong · OK' : `${complete}/${days[id].tasks.length} mục đã xong`;
+  const tab = document.querySelector(`[data-day-tab="${id}"]`);
+  if (tab) tab.outerHTML = dayTab(id);
   const meter = document.querySelector('#lesson-meter');
   if (meter) meter.style.width = `${Math.round(complete / days[id].tasks.length * 100)}%`;
   lessonChecks(days[id]).forEach((indices, step) => {
@@ -343,7 +346,7 @@ function updateLessonCount(id) {
 function lessonPage(id, requestedStep) {
   const day = days[id];
   const weekNav = `<p class="week-line">Tuần 1 / ${roadmap.length} · ${roadmap[0][0]}</p>${dayNav(id)}`;
-  if (!day) return `${weekNav}<section class="panel rest-day">${title('Chủ nhật nghỉ', 'Giữ ngày nghỉ để học đều. Để các lượt ôn tới buổi học tiếp theo.')}
+  if (!day) return `${weekNav}<section class="panel rest-day">${title('Ngày nghỉ', 'Giữ ngày nghỉ để học đều. Để các lượt ôn tới buổi học tiếp theo.')}
     <div class="inline-actions">${action('roadmap', 'Xem lộ trình')}${action('progress', 'Xem lịch ôn', 'button secondary')}</div></section>`;
 
   const entry = dayState(id);

@@ -57,7 +57,9 @@ main { padding-block: 30px 64px; }
 .day-tabs a[aria-current] svg { color: white; }
 .day-tabs a:hover { background: var(--soft); }
 .day-tabs a[aria-current] { color: white; background: var(--accent); border-color: var(--accent); font-weight: 750; }
-.day-short { display: none; }
+.day-tabs a.done { color: var(--accent-strong); background: var(--soft); border-color: var(--accent); }
+.day-tabs a[aria-current].done { color: white; background: var(--accent); }
+.day-ok { display: inline-flex; align-items: center; gap: 2px; font-size: .75rem; font-weight: 750; }
 .session-title { display: flex; justify-content: space-between; align-items: start; gap: 14px; margin: 0 0 17px; }
 .session-title .page-title { margin: 0; }
 .attendance { flex: none; text-align: right; }
@@ -263,8 +265,7 @@ button:disabled, select:disabled, input:disabled { cursor: default; opacity: .65
   .session-title, .review-row { flex-direction: column; align-items: flex-start; }
   .attendance { text-align: left; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
   .attendance small { margin: 0; }
-  .day-short { display: inline; }
-  .day-long { display: none; }
+  .day-tabs a { flex-direction: column; gap: 0; font-size: .8125rem; }
   .day-tabs { margin-bottom: 15px; }
   .lesson-steps { gap: 4px; }
   .lesson-steps a { flex-direction: column; justify-content: center; gap: 3px; padding: 6px 1px; font-size: .78rem; text-align: center; }
