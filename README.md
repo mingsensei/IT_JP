@@ -19,7 +19,7 @@ Mở [localhost:4173](http://127.0.0.1:4173). SPA dùng ES modules và chạy qu
 ## Học và lưu tiến độ
 
 - Trang đầu mở buổi tiếp theo của tuần 1. Điểm danh rồi làm lần lượt Hiểu bài, Từ vựng, Thử code, Luyện nói và Tự kiểm tra. Tích checklist ngay trong bước và dùng nút Tiếp theo khi sẵn sàng. Dùng **Lộ trình** để xem các tuần hoặc mở lại một buổi. Mở **Từ vựng** để tra và tự đánh giá toàn bộ từ của tuần 1.
-- Điểm danh tạo lịch ôn +1, +3, +7, +14 và +30 ngày. Mở **Tiến độ**, chọn **Ôn 7 câu** để trả lời bộ câu What, Why, How, When, Pros & Cons, Comparison và Example của buổi đó, rồi đánh dấu từng mốc. Câu hỏi và câu mẫu nằm trong trường `review` của `public/week1.js`.
+- Điểm danh tạo lịch ôn +1, +3, +7, +14 và +30 ngày. Bộ 7 câu What, Why, How, When, Pros & Cons, Comparison và Example nằm cuối bước Luyện nói của mỗi buổi. Chọn trả lời bằng **Nói** (ghi âm từng câu) hoặc **Viết** (câu viết được lưu cùng tiến độ). Trong **Tiến độ**, **Ôn 7 câu** mở thẳng phần này để ôn rồi đánh dấu từng mốc. Câu hỏi và câu mẫu nằm trong trường `review` của `public/week1.js`.
 - Trong **Phỏng vấn**, trả lời từng câu, xem mẫu rồi tự chấm. Với bản ghi, tải xuống trước khi rời câu hỏi để lưu audio. Điểm trôi chảy chỉ dùng khi có bài nói.
 - Mở app bằng liên kết riêng một lần để trình duyệt có quyền vào workspace cá nhân. Tiến độ ghi trực tiếp vào Supabase. Audio tải xuống trong phần luyện nói.
 - Nội dung lộ trình nằm trong `public/roadmap.js`. Bài giảng, bài tập, từ vựng, test và nguồn đã xác minh của tuần 1 nằm trong `public/week1.js`.

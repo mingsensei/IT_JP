@@ -22,7 +22,7 @@ const esc = (value = '') => String(value).replace(/[&<>"']/g, char => ({
 })[char]);
 const weekdays = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
 const titles = {
-  lesson: 'Buổi học', roadmap: 'Lộ trình', vocabulary: 'Từ vựng', progress: 'Tiến độ', review: 'Ôn tập',
+  lesson: 'Buổi học', roadmap: 'Lộ trình', vocabulary: 'Từ vựng', progress: 'Tiến độ',
 };
 const intervals = [1, 3, 7, 14, 30];
 const blank = () => ({ version: 1, days: {}, words: {}, reviews: {}, interviews: {} });
@@ -67,6 +67,12 @@ function validatedProgress(input) {
         level: isNumber(entry.level, 0, 4) ? entry.level : 0,
         notes: shortText(entry.notes, 1500),
       };
+      if (record(entry.review)) {
+        clean.days[id].review = {
+          mode: entry.review.mode === 'typed' ? 'typed' : 'spoken',
+          answers: day.review.map((_, i) => shortText(entry.review.answers?.[i], 1000)),
+        };
+      }
     }
     const interview = own(input.interviews, id);
     if (record(interview)) {
@@ -108,7 +114,7 @@ function notify(message) {
 const progressState = document.querySelector('#progress-state');
 const progressMessage = progressState.querySelector('span');
 const retryProgress = progressState.querySelector('button');
-const controlSelector = '[data-check], [data-word], [data-attend], [data-retry], [data-practice-again], [data-review], #quiz-form button, #log-form button, #interview-form button[type="submit"], #score-form button';
+const controlSelector = '[data-check], [data-word], [data-review-mode], [data-review-answer], [data-attend], [data-retry], [data-practice-again], [data-review], #quiz-form button, #log-form button, #interview-form button[type="submit"], #score-form button';
 
 const progress = createProgressStore({
   read: () => state,
@@ -155,17 +161,18 @@ function reviews() {
 }
 
 function route() {
-  const [view, value, extra] = location.hash.slice(1).split('/');
+  const [view, value, extra, anchor] = location.hash.slice(1).split('/');
+  // Old review links open the review set inside the speaking step.
+  if (view === 'review') {
+    const id = Number(value);
+    return { view: 'lesson', id: isNumber(id, 1, days.length) ? id - 1 : 0, step: 3, resume: true, review: true };
+  }
   if (view === 'lesson' || view === 'interview') {
     const count = view === 'lesson' ? 7 : 6;
     const id = Number(value);
     const day = isNumber(id, 1, count) ? id - 1 : 0;
     const step = view === 'interview' ? 3 : steps.findIndex(([key]) => key === extra);
-    return { view: 'lesson', id: day, step: step < 0 ? undefined : step, resume: view === 'interview' };
-  }
-  if (view === 'review') {
-    const id = Number(value);
-    return { view, id: isNumber(id, 1, days.length) ? id - 1 : 0 };
+    return { view: 'lesson', id: day, step: step < 0 ? undefined : step, resume: view === 'interview', review: anchor === 'on-tap' };
   }
   if (['roadmap', 'vocabulary', 'progress'].includes(view)) return { view, id: 0 };
   return { view: 'lesson', id: nextDay() - 1, resume: true };
@@ -349,12 +356,12 @@ function lessonPage(id, requestedStep) {
       <details class="detail-block"><summary>Đối chiếu sau khi chạy</summary><p lang="ja">${day.expected}</p></details>`,
     () => `
       <div id="speaking-practice">${interviewPractice(id)}</div>
-      <a class="review-link" href="#review/${id + 1}">${icon('refresh', 18)}<span><strong>Bộ 7 câu ôn tập</strong><small>What · Why · How · When · Pros &amp; Cons · Comparison · Example</small></span></a>
       ${recordingControls('Ghi âm phần luyện nói')}
       <details class="detail-block">
         <summary>Tự chấm và lưu bài nói</summary>
         ${interviewScore(id)}
-      </details>`,
+      </details>
+      ${reviewSet(id)}`,
     () => `
       ${quizPage(id)}
       <details class="session-log">
@@ -414,22 +421,31 @@ function lessonPage(id, requestedStep) {
 
 const quizRetries = new Set();
 
-function reviewPage(id) {
+const reviewState = id => dayState(id).review ?? { mode: 'spoken', answers: days[id].review.map(() => '') };
+
+function reviewSet(id) {
   const day = days[id];
-  const due = reviews().filter(item => item.id === id && !item.done && item.due <= today());
-  return `${title(`Ôn tập · ${day.title}`, 'Bảy câu theo khung What → Example. Nói to câu trả lời bằng tiếng Nhật trước, rồi mới mở câu mẫu để đối chiếu.', `Buổi ${id + 1} · <span lang="ja">${day.jp}</span>`)}
-    <nav class="review-days" aria-label="Chọn bài để ôn">${days.map((item, i) => `<a href="#review/${i + 1}" ${i === id ? 'aria-current="page"' : ''}>${i + 1}. ${item.title}</a>`).join('')}</nav>
-    <div class="review-toolbar"><span class="muted">Mục tiêu fresher: trả lời được cả 7 câu, mỗi câu 2–3 câu tiếng Nhật.</span>
-      <button type="button" class="button secondary small" data-expand aria-pressed="false">Mở tất cả câu mẫu</button></div>
-    <ol class="review-set">${day.review.map(([question, answer], i) => `<li class="panel review-card">
+  const due = reviews().find(item => item.id === id && !item.done && item.due <= today());
+  const { mode, answers } = reviewState(id);
+  const modes = [['spoken', 'Nói', 'mic'], ['typed', 'Viết', 'book']];
+  return `<section class="review-block" id="review-set" aria-labelledby="review-title" tabindex="-1">
+    <div class="review-toolbar">
+      <div><h4 id="review-title">Bộ 7 câu ôn tập</h4><span class="muted">${mode === 'typed' ? 'Viết' : 'Nói'} câu trả lời trước, rồi mới mở câu mẫu. Mỗi câu 2–3 câu tiếng Nhật.</span></div>
+      <button type="button" class="button secondary small" data-expand aria-pressed="false">Mở tất cả câu mẫu</button>
+    </div>
+    <fieldset class="mode-switch"><legend>Trả lời bằng</legend>${modes.map(([value, label, glyph]) => `<label>
+      <input type="radio" name="review-mode" value="${value}" data-review-mode ${mode === value ? 'checked' : ''}>${icon(glyph, 16)}<span>${label}</span></label>`).join('')}</fieldset>
+    <ol class="review-set">${day.review.map(([question, answer], i) => `<li class="review-card">
       <div class="review-angle"><span class="angle-tag">${i + 1} · ${reviewAngles[i][0]}</span><span class="muted">${reviewAngles[i][1]}</span></div>
       <p class="review-question" lang="ja">${question}</p>
+      ${mode === 'typed'
+        ? `<label class="review-answer"><span class="sr-only">Câu trả lời cho câu ${i + 1}</span><textarea lang="ja" rows="2" maxlength="1000" data-review-answer="${i}" placeholder="日本語で2〜3文で答えてください。">${esc(answers[i])}</textarea></label>`
+        : recordingControls('Ghi âm câu trả lời', false)}
       <details><summary>Xem câu trả lời mẫu</summary><p lang="ja" class="quote">${answer}</p></details>
     </li>`).join('')}</ol>
-    <div class="session-footer">
-      ${action(stepUrl(id, 3), 'Luyện nói của buổi này', 'button secondary')}
-      ${due.length ? `<button type="button" class="button primary" data-review="${due[0].key}" data-review-next>Đã ôn lượt +${due[0].gap} ngày</button>` : action('progress', 'Về lịch ôn')}
-    </div>`;
+    ${due ? `<div class="review-due"><span>Lượt ôn +${due.gap} ngày đến hạn ${displayDate(due.due)}.</span>
+      <button type="button" class="button primary small" data-review="${due.key}">Đã ôn lượt này</button></div>` : ''}
+  </section>`;
 }
 
 function vocabularyPage() {
@@ -440,10 +456,10 @@ function vocabularyPage() {
     </section>`;
 }
 
-function recordingControls(label) {
-  return `<div class="recording-box"><button type="button" class="button secondary" data-record>${icon('mic', 17)}${label}</button>
-    <p class="muted">Tải bản ghi trước khi chuyển bước nếu muốn nghe lại.</p>
-    <div id="recording"></div></div>`;
+function recordingControls(label, hint = true) {
+  return `<div class="recording-box" data-recorder><button type="button" class="button secondary${hint ? '' : ' small'}" data-record>${icon('mic', 17)}${label}</button>
+    ${hint ? '<p class="muted">Tải bản ghi trước khi chuyển bước nếu muốn nghe lại.</p>' : ''}
+    <div class="recording-output"></div></div>`;
 }
 
 function interviewPractice(id) {
@@ -498,7 +514,7 @@ function progressPage() {
   const studiedMinutes = days.reduce((sum, _, id) => sum + dayState(id).minutes, 0);
   const reviewList = items => `<div class="review-list">${items.map(item => `<article class="review-row">
     <div><strong>${item.day.title}</strong><small>+${item.gap} ngày · ${displayDate(item.due)}${item.done ? ` · Đã ôn ${displayDate(item.done)}` : ''}</small></div>
-    <div class="inline-actions">${action(`review/${item.id + 1}`, 'Ôn 7 câu', 'button secondary small')}
+    <div class="inline-actions">${action(`${stepUrl(item.id, 3)}/on-tap`, 'Ôn 7 câu', 'button secondary small')}
     <button type="button" class="button ${item.done ? 'secondary' : 'primary'} small" data-review="${item.key}">${item.done ? 'Bỏ đánh dấu' : 'Đã ôn'}</button></div></article>`).join('')}</div>`;
   return `${title('Tiến độ học tập', 'Theo dõi điểm danh, điểm test, minh chứng và các lượt ôn cách quãng.')}
     <section class="metrics" aria-label="Tổng kết">
@@ -529,28 +545,30 @@ function stopRecording() {
   recording = null;
 }
 
-let recordingUrl;
+const recordingUrls = new Set();
 let visibleLesson;
 function render(focus = false) {
-  const { view, id, step, resume } = route();
+  const { view, id, step, resume, review } = route();
   const replacingStep = focus && view === 'lesson' && visibleLesson === id && step !== undefined;
   stopRecording();
-  if (recordingUrl) {
-    URL.revokeObjectURL(recordingUrl);
-    recordingUrl = '';
-  }
+  recordingUrls.forEach(url => URL.revokeObjectURL(url));
+  recordingUrls.clear();
   const activeStep = view === 'lesson' && days[id] ? step ?? resumeStep(id) : undefined;
   if (view === 'lesson' && (resume || (step === undefined && activeStep !== undefined))) {
     history.replaceState(null, '', `#${activeStep === undefined ? `lesson/${id + 1}` : stepUrl(id, activeStep)}`);
   }
-  const pages = { roadmap: roadmapPage, lesson: lessonPage, vocabulary: vocabularyPage, progress: progressPage, review: reviewPage };
+  const pages = { roadmap: roadmapPage, lesson: lessonPage, vocabulary: vocabularyPage, progress: progressPage };
   renderChrome(view, id);
   document.title = `${titles[view]} · IT日本語`;
   main.innerHTML = pages[view](id, activeStep);
   visibleLesson = view === 'lesson' ? id : undefined;
   if (view === 'lesson' && days[id]) updateLessonCount(id);
   updateProgressControls();
-  if (replacingStep) {
+  const reviewSection = review && document.querySelector('#review-set');
+  if (reviewSection) {
+    reviewSection.scrollIntoView({ block: 'start' });
+    reviewSection.focus({ preventScroll: true });
+  } else if (replacingStep) {
     document.querySelector('.lesson-steps').scrollIntoView({ block: 'start' });
     document.querySelector('#step-title').focus({ preventScroll: true });
   } else if (focus) {
@@ -590,6 +608,21 @@ document.addEventListener('change', event => {
     entry.checks[Number(element.dataset.check)] = element.checked;
     save();
     updateLessonCount(id);
+  }
+  if (element.matches('[data-review-mode]')) {
+    const entry = state.days[id] ??= dayState(id);
+    entry.review = { ...reviewState(id), mode: element.value };
+    save();
+    stopRecording();
+    const section = document.querySelector('#review-set');
+    section.outerHTML = reviewSet(id);
+    document.querySelector(`[data-review-mode][value="${element.value}"]`).focus();
+  }
+  if (element.matches('[data-review-answer]')) {
+    const entry = state.days[id] ??= dayState(id);
+    const review = entry.review = structuredClone(reviewState(id));
+    review.answers[Number(element.dataset.reviewAnswer)] = element.value.trim();
+    save('Đã lưu câu trả lời.');
   }
   if (element.matches('[data-word]')) {
     const [word] = vocabulary[Number(element.dataset.word)];
@@ -652,8 +685,9 @@ document.addEventListener('submit', event => {
 
 async function toggleRecording(button) {
   if (recording) {
+    const current = recording.button === button;
     recording.recorder.stop();
-    return;
+    if (current) return;
   }
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
     notify('Trình duyệt hiện tại không hỗ trợ ghi âm. Bạn có thể ghi âm bằng ứng dụng trên thiết bị.');
@@ -669,8 +703,8 @@ async function toggleRecording(button) {
     }
     const recorder = new MediaRecorder(stream);
     const chunks = [];
-    const output = document.querySelector('#recording');
-    recording = { recorder, stream };
+    const output = button.closest('[data-recorder]').querySelector('.recording-output');
+    recording = { recorder, stream, button };
     recorder.addEventListener('dataavailable', event => { if (event.data.size) chunks.push(event.data); });
     recorder.addEventListener('stop', () => {
       stream.getTracks().forEach(track => track.stop());
@@ -678,11 +712,16 @@ async function toggleRecording(button) {
       if (!output.isConnected) return;
       button.textContent = 'Ghi âm lại';
       if (!chunks.length) return;
-      if (recordingUrl) URL.revokeObjectURL(recordingUrl);
+      const previous = output.querySelector('audio')?.src;
+      if (previous) {
+        URL.revokeObjectURL(previous);
+        recordingUrls.delete(previous);
+      }
       const clip = new Blob(chunks, { type: recorder.mimeType });
       const extension = clip.type.includes('mp4') ? 'm4a' : clip.type.includes('ogg') ? 'ogg' : 'webm';
-      recordingUrl = URL.createObjectURL(clip);
-      output.innerHTML = `<audio controls aria-label="Bản ghi luyện nói" src="${recordingUrl}"></audio><a download="luyen-noi-${today()}.${extension}" href="${recordingUrl}">Tải bản ghi</a>`;
+      const url = URL.createObjectURL(clip);
+      recordingUrls.add(url);
+      output.innerHTML = `<audio controls aria-label="Bản ghi luyện nói" src="${url}"></audio><a download="luyen-noi-${today()}.${extension}" href="${url}">Tải bản ghi</a>`;
     });
     recorder.start();
     button.textContent = 'Dừng ghi âm';
