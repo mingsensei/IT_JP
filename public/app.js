@@ -171,18 +171,20 @@ const title = (text, subtitle, tag = '') => `<div class="page-title">${tag ? `<d
   <h1>${text}</h1><p>${subtitle}</p></div>`;
 const action = (url, text, className = 'button primary') => `<a class="${className}" href="#${url}">${text}</a>`;
 const heading = (glyph, text, subtitle = '') => `<div class="section-title"><div class="section-symbol">${icon(glyph, 19)}</div><div><h2>${text}</h2>${subtitle ? `<p>${subtitle}</p>` : ''}</div></div>`;
-const metric = (glyph, label, value, detail) => `<article class="metric"><div class="metric-icon">${icon(glyph, 20)}</div><div><p>${label}</p><strong>${value}</strong><small>${detail}</small></div></article>`;
+const metric = (glyph, label, value, detail, ratio) => `<article class="metric"><div class="metric-icon">${icon(glyph, 20)}</div><div><p>${label}</p><strong>${value}</strong><small>${detail}</small>
+  ${ratio === undefined ? '' : `<div class="meter" aria-hidden="true"><span style="width:${Math.round(Math.min(ratio, 1) * 100)}%"></span></div>`}</div></article>`;
 
 function renderChrome(view, id) {
   const due = reviews().filter(review => !review.done && review.due <= today()).length;
   const nav = [
     ['roadmap', 'Lộ trình'],
-    [`lesson/${view === 'lesson' ? id + 1 : nextDay()}`, view === 'lesson' ? 'Buổi học' : 'Tiếp tục học'],
-    ['progress', due ? `Tiến độ · ${due} lượt ôn` : 'Tiến độ'],
+    [`lesson/${view === 'lesson' ? id + 1 : nextDay()}`, view === 'lesson' ? 'Buổi học' : 'Học tiếp'],
+    ['vocabulary', 'Từ vựng'],
+    ['progress', 'Tiến độ', due ? `<span class="badge" aria-label="${due} lượt ôn đến hạn">${due}</span>` : ''],
   ];
   topbar.innerHTML = `<div class="topbar-inner">
-    <a class="brand" href="#overview"><img src="./icon.svg" width="27" height="27" alt=""><span>IT<span lang="ja">日本語</span></span></a>
-    <nav aria-label="Điều hướng chính">${nav.map(([url, label]) => `<a href="#${url}" ${url.split('/')[0] === view ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
+    <a class="brand" href="#"><img src="./icon.svg" width="28" height="28" alt=""><span>IT<span lang="ja">日本語</span></span></a>
+    <nav aria-label="Điều hướng chính">${nav.map(([url, label, extra = '']) => `<a href="#${url}" ${url.split('/')[0] === view ? 'aria-current="page"' : ''}>${label}${extra}</a>`).join('')}</nav>
   </div>`;
 }
 
@@ -192,9 +194,10 @@ function roadmapPage() {
     <div class="roadmap-grid">${phases.map((phase, p) => `<section class="panel phase"><div class="panel-header"><div><h2>Tháng ${p + 1} · ${phase}</h2><p>Tuần ${p * weeksPerMonth + 1}–${(p + 1) * weeksPerMonth}</p></div>${icon('map', 21)}</div>
       ${roadmap.slice(p * weeksPerMonth, (p + 1) * weeksPerMonth).map(([name, terms, output, search], i) => {
         const number = p * weeksPerMonth + i + 1;
-        return `<details class="roadmap-week" ${number === 1 ? 'open' : ''}><summary><span>Tuần ${String(number).padStart(2, '0')}</span><strong>${name}</strong></summary><div class="roadmap-detail">
+        const current = number === 1 ? `<em class="week-status">Đang học · ${days.filter((_, id) => finished(id)).length}/${days.length}</em>` : '';
+        return `<details class="roadmap-week" ${number === 1 ? 'open' : ''}><summary><span>Tuần ${String(number).padStart(2, '0')}</span><strong>${name}</strong>${current}</summary><div class="roadmap-detail">
           <p>${terms}</p><p><strong>Đầu ra</strong> · ${output}</p>
-          ${number === 1 ? `<ol class="week-agenda">${days.map((day, id) => `<li>${action(`lesson/${id + 1}`, day.title, 'text-link')}${finished(id) ? ` <span class="muted">· Đã xong</span>` : ''}</li>`).join('')}<li>${action('lesson/7', 'Chủ nhật nghỉ', 'text-link')}</li></ol>` : `<p class="muted">Bài học chi tiết sẽ được soạn theo tiến độ.</p><a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=${encodeURIComponent(search)}">Tìm trên YouTube · chưa kiểm chứng video</a>`}
+          ${number === 1 ? `<ol class="week-agenda">${days.map((day, id) => `<li${finished(id) ? ' class="done"' : ''}><span class="agenda-day">${weekdays[id]}</span>${action(`lesson/${id + 1}`, day.title, 'text-link')}${finished(id) ? `<span class="agenda-done">${icon('check', 14)} Đã xong</span>` : ''}</li>`).join('')}<li><span class="agenda-day">${weekdays[6]}</span>${action('lesson/7', 'Nghỉ', 'text-link')}</li></ol>` : `<p class="muted">Bài học chi tiết sẽ được soạn theo tiến độ.</p><a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=${encodeURIComponent(search)}">Tìm trên YouTube · chưa kiểm chứng video</a>`}
         </div></details>`;
       }).join('')}</section>`).join('')}</div>
     <section class="panel padded learning-rules">${heading('flag', 'Mục tiêu dài hạn')}
@@ -294,6 +297,8 @@ function updateLessonCount(id) {
   const complete = days[id].tasks.slice(0, -1).filter((_, i) => entry.checks[i]).length + Number(Boolean(entry.quiz.length));
   const status = document.querySelector('#lesson-status');
   if (status) status.textContent = `${complete}/${days[id].tasks.length} mục đã xong`;
+  const meter = document.querySelector('#lesson-meter');
+  if (meter) meter.style.width = `${Math.round(complete / days[id].tasks.length * 100)}%`;
   lessonChecks(days[id]).forEach((indices, step) => {
     const link = document.querySelector(`[data-step-link="${step}"]`);
     const indicator = link?.querySelector('.step-mark');
@@ -309,8 +314,8 @@ function updateLessonCount(id) {
 function lessonPage(id, requestedStep) {
   const day = days[id];
   const weekNav = `<p class="week-line">Tuần 1 / ${roadmap.length} · ${roadmap[0][0]}</p>${dayNav(id)}`;
-  if (!day) return `${weekNav}${title('Chủ nhật nghỉ', 'Giữ ngày nghỉ để học đều. Để các lượt ôn tới buổi học tiếp theo.')}
-    <div class="inline-actions">${action('roadmap', 'Xem lộ trình')}${action('progress', 'Xem lịch ôn', 'button secondary')}</div>`;
+  if (!day) return `${weekNav}<section class="panel rest-day">${title('Chủ nhật nghỉ', 'Giữ ngày nghỉ để học đều. Để các lượt ôn tới buổi học tiếp theo.')}
+    <div class="inline-actions">${action('roadmap', 'Xem lộ trình')}${action('progress', 'Xem lịch ôn', 'button secondary')}</div></section>`;
 
   const entry = dayState(id);
   const checks = lessonChecks(day);
@@ -369,17 +374,18 @@ function lessonPage(id, requestedStep) {
     <p class="lesson-bridge">${day.guide.bridge}</p>
     <section class="study" aria-labelledby="study-title">
       <div class="study-heading">
-        <div><h2 id="study-title">Tiếng Nhật kỹ thuật</h2><span class="muted">90 phút</span></div>
+        <h2 id="study-title">Tiếng Nhật kỹ thuật <span class="muted">· 90 phút</span></h2>
         <span id="lesson-status" class="completion" role="status"></span>
       </div>
+      <div class="meter" aria-hidden="true"><span id="lesson-meter"></span></div>
       <nav class="lesson-steps" aria-label="Các bước trong buổi học">
-        ${steps.map(([, label], i) => `<a href="#${stepUrl(id, i)}" data-step-link="${i}" ${i === active ? 'aria-current="step"' : ''}>
-          <span class="step-mark" aria-hidden="true">${i + 1}</span><span>${label}</span></a>`).join('')}
+        ${steps.map(([, label, minutes], i) => `<a href="#${stepUrl(id, i)}" data-step-link="${i}" ${i === active ? 'aria-current="step"' : ''}>
+          <span class="step-mark" aria-hidden="true">${i + 1}</span><span class="step-text"><span>${label}</span><small aria-hidden="true">${minutes}′</small></span></a>`).join('')}
       </nav>
       <section class="panel lesson-step" aria-labelledby="step-title">
         <header class="step-header">
-          <h3 id="step-title" tabindex="-1">${name}</h3>
-          <span class="muted">${duration} phút</span>
+          <h3 id="step-title" tabindex="-1"><span class="step-count">Bước ${active + 1}/${steps.length}</span>${name}</h3>
+          <span class="chip">${icon('clock', 15)} ${duration} phút</span>
         </header>
         <p class="step-instruction">${day.guide.actions[active]}</p>
         <div class="step-body">${content[active]()}</div>
@@ -473,9 +479,9 @@ function progressPage() {
     <button type="button" class="button ${item.done ? 'secondary' : 'primary'} small" data-review="${item.key}">${item.done ? 'Bỏ đánh dấu' : 'Đã ôn'}</button></div></article>`).join('')}</div>`;
   return `${title('Tiến độ học tập', 'Theo dõi điểm danh, điểm test, minh chứng và các lượt ôn cách quãng.')}
     <section class="metrics" aria-label="Tổng kết">
-      ${metric('calendar', 'Điểm danh', `${attendedCount()}<span>/6 ngày</span>`, 'Tuần 01')}
+      ${metric('calendar', 'Điểm danh', `${attendedCount()}<span>/6 ngày</span>`, 'Tuần 01', attendedCount() / days.length)}
       ${metric('clock', 'Thời gian đã ghi', `${studiedMinutes}<span> phút</span>`, 'Từ nhật ký từng buổi')}
-      ${metric('target', 'Hoàn thành checklist', `${days.filter((_, id) => finished(id)).length}<span>/6 bài</span>`, 'Bao gồm test cuối ngày')}
+      ${metric('target', 'Hoàn thành checklist', `${days.filter((_, id) => finished(id)).length}<span>/6 bài</span>`, 'Bao gồm test cuối ngày', days.filter((_, id) => finished(id)).length / days.length)}
     </section>
     <div class="stack">
     <section class="panel padded">${heading('refresh', 'Lịch ôn cách quãng', 'Lịch tính từ ngày điểm danh. Nói lại từ trí nhớ trước khi mở câu mẫu.')}
