@@ -1,18 +1,42 @@
-export const verifiedOn = '04/12/2026';
+export const verifiedOn = '06/12/2026';
 
 export const resources = {
-  intro: {
-    type: 'Video', title: 'Java超入門コース 02. Javaとは？', source: 'キノコード',
-    url: 'https://www.youtube.com/watch?v=3bpcorCpvRw&t=82s',
-    meta: '3:10 · xem 1:22–3:10',
-    use: 'Nghe phần biên dịch và tính độc lập nền tảng. Tập trung nghe コンパイル và 仮想マシン.',
-    note: 'Video cũ. Bỏ qua số liệu tuyển dụng và dùng bài đọc IBM để hệ thống lại vai trò JDK/JRE/JVM.',
+  jvmVideo: {
+    type: 'Video', title: 'Javaの特徴とプログラムが動く流れ【Java入門講座】1-1', source: 'せかチャン',
+    url: 'https://www.youtube.com/watch?v=v3DzGdEu3Lo&t=13s',
+    meta: '14:11 · xem 0:13–14:11',
+    use: 'Chỉ nói về Java là gì và cách chương trình chạy. Nghe ソースコード → コンパイル → バイトコード → JVM, rồi phần プラットフォームに依存しない.',
   },
   typesVideo: {
-    type: 'Video', title: 'Java超入門コース 合併版', source: 'キノコード',
-    url: 'https://www.youtube.com/watch?v=kjxetd5ylzI&t=1191s',
-    meta: '1:02:25 · xem 19:51–23:59',
-    use: 'Nghe chương データ型 rồi tóm tắt sự khác nhau giữa int và String. Dùng lab để kiểm chứng phép gán.',
+    type: 'Video', title: 'プリミティブ型、参照型、Stringの違いを分かりやすく解説', source: 'ITを分かりやすく解説',
+    url: 'https://www.youtube.com/watch?v=Im_rv7D_QSs',
+    meta: '11:18 · xem cả video',
+    use: 'Đúng chủ đề hôm nay: giá trị nằm trong biến nguyên thủy, biến tham chiếu giữ địa chỉ. Phần cuối nói về String và wrapper, nối sang Day 4.',
+  },
+  memoryVideo: {
+    type: 'Video', title: 'オブジェクトとメモリの使われ方 - スタックとヒープ', source: 'プログラミングって面白いですね',
+    url: 'https://www.youtube.com/watch?v=FG6FpPA-hus',
+    meta: '14:13 · xem cả video',
+    use: 'Theo dõi từng dòng code: biến primitive và tham chiếu nằm ở stack, đối tượng nằm ở heap. Dừng ở mỗi hình vẽ và tự vẽ lại.',
+  },
+  passVideo: {
+    type: 'Video', title: 'Java入門 第10章 メソッド (3)値渡しと参照渡し', source: 'Javaxbiz',
+    url: 'https://www.youtube.com/watch?v=6ALLDyDoQ40',
+    meta: '7:05 · xem cả video',
+    use: 'Xem sau video stack/heap. Đối chiếu với lab: gán lại tham số không đổi biến bên ngoài, sửa phần tử mảng thì có.',
+    note: 'Video gọi là 参照渡し. Khi trả lời phỏng vấn, nói chính xác: Java luôn truyền theo giá trị, với kiểu tham chiếu thì giá trị đó là tham chiếu.',
+  },
+  stringVideo: {
+    type: 'Video', title: 'Java入門 第20章 さまざまなクラス (10)文字列の比較', source: 'Javaxbiz',
+    url: 'https://www.youtube.com/watch?v=mGpBN9TY8C4',
+    meta: '6:21 · xem cả video',
+    use: 'Chỉ nói về == và equals khi so sánh String. Ghi lại ví dụ nào trả về true, ví dụ nào trả về false và lý do.',
+  },
+  compileVideo: {
+    type: 'Video', title: 'Java開発の流れ：作成、コンパイル、実行【Java入門講座】1-3', source: 'せかチャン',
+    url: 'https://www.youtube.com/watch?v=2RKKo3kPItU&t=37s',
+    meta: '20:53 · xem 0:37–6:41',
+    use: 'Chỉ xem chương Java開発の流れ: viết .java, javac biên dịch, java chạy. Phần sau là cài đặt môi trường, bỏ qua.',
   },
   ibm: {
     type: 'Bài đọc', title: 'JVM vs. JRE vs. JDK：違いは何か。', source: 'IBM Japan',
@@ -104,7 +128,7 @@ export const days = [
       'Trong quy trình hai bước, javac đọc mã nguồn và tạo tệp .class chứa bytecode. Lệnh java khởi động môi trường chạy, JVM nạp và thực thi mã.',
       'Cùng bytecode có thể chạy trên nền tảng khác nếu JVM hỗ trợ phiên bản class file và có đủ thư viện cần thiết.',
     ],
-    resources: ['intro', 'ibm'], words: [0, 1, 2, 3, 4, 5],
+    resources: ['jvmVideo', 'ibm'], words: [0, 1, 2, 3, 4, 5],
     tasks: ['Đánh giá đầu vào bằng bài nói 60 giây', 'Xem video và vẽ luồng chạy Java', 'Chạy Hello.java và ghi kết quả', 'Nói lại luồng chạy bằng tiếng Nhật', 'Ôn từ vựng trong buổi', 'Nộp test cuối ngày'],
     guide: {
       bridge: 'Hôm nay theo dấu một chương trình Hello từ tệp nguồn đến khi dòng chào xuất hiện.',
@@ -149,12 +173,12 @@ export const days = [
       'Kiểu tham chiếu gồm lớp, interface và mảng. Biến tham chiếu có thể giữ một giá trị tham chiếu hoặc null.',
       'Phép gán sao chép giá trị. Với biến mảng, giá trị được sao chép là tham chiếu, nên hai biến có thể cùng trỏ một mảng.',
     ],
-    resources: ['types', 'typesVideo'], words: [6, 7, 8, 9],
+    resources: ['typesVideo', 'types'], words: [6, 7, 8, 9],
     tasks: ['Đọc tài liệu tiếng Nhật về kiểu dữ liệu', 'Dự đoán và chạy TypesLab.java', 'Giải thích kết quả bằng tiếng Nhật', 'Ôn từ vựng trong buổi', 'Nộp test cuối ngày'],
     guide: {
       bridge: 'Buổi trước bạn chạy Hello. Hôm nay xem điều gì được sao chép khi chương trình gán một biến.',
       actions: [
-        'Đọc phần giới thiệu kiểu dữ liệu, rồi xem đoạn データ型. Vẽ một biến int chứa số và hai biến cùng tham chiếu một mảng.',
+        'Xem video プリミティブ型と参照型, rồi đọc phần giới thiệu kiểu dữ liệu. Vẽ một biến int chứa số và hai biến cùng tham chiếu một mảng.',
         'Dùng 値, 変数 và 参照 để gọi tên ba phần trên hình vừa vẽ. Đặt một câu cho phép gán int và một câu cho phép gán mảng.',
         'Dự đoán kết quả khi sửa b và khi sửa y[0]. Chạy cả hai biến thể để kiểm tra hình vẽ.',
         'Luyện đọc thuật ngữ trong 15 phút. Sau đó giải thích vì sao b = 9 giữ nguyên a, còn y[0] = 9 làm x[0] thay đổi.',
@@ -193,12 +217,12 @@ export const days = [
       'Heap là vùng cấp phát cho instance và mảng trong đặc tả, dùng chung giữa các luồng. Biến cục bộ có thể chứa tham chiếu tới mảng.',
       'Tham số nhận bản sao của giá trị truyền vào. Trong ví dụ, sửa phần tử qua tham chiếu đã sao chép sẽ thay đổi cùng mảng. Gán lại tham số chỉ đổi biến trong frame hiện tại.',
     ],
-    resources: ['memory'], words: [9, 10, 11, 12],
+    resources: ['memoryVideo', 'passVideo', 'memory'], words: [9, 10, 11, 12],
     tasks: ['Đọc các mục JVM Stack, Heap và Frames', 'Vẽ frame và chạy MemoryLab.java', 'Giải thích sơ đồ trong 60 giây', 'Ôn từ vựng trong buổi', 'Nộp test cuối ngày'],
     guide: {
       bridge: 'Buổi trước hai biến cùng tham chiếu một mảng. Hôm nay theo dấu mảng đó khi truyền vào phương thức.',
       actions: [
-        'Đọc các đoạn về stack, frame và heap. Vẽ frame của main và change, rồi nối biến data trong mỗi frame tới mảng.',
+        'Xem video stack/heap rồi video 値渡し. Đọc các đoạn về stack, frame và heap để đối chiếu. Vẽ frame của main và change, rồi nối biến data trong mỗi frame tới mảng.',
         'Dùng 呼び出し, 割り当て và 共有 để chú thích sơ đồ. Đọc thành tiếng một câu cho mỗi từ.',
         'Dùng hình vừa vẽ để dự đoán n và data[0] sau khi change kết thúc. Chạy chương trình và kiểm tra từng dự đoán.',
         'Đọc mẫu về stack và heap trong 15 phút. Sau đó dùng sơ đồ MemoryLab để giải thích việc sửa phần tử và gán lại tham chiếu.',
@@ -237,12 +261,12 @@ export const days = [
       'Nội dung String giữ nguyên sau khi tạo. Hãy nhận giá trị trả về của concat nếu muốn dùng kết quả ghép.',
       'StringBuilder cho phép cập nhật nội dung bằng append. Nó phù hợp để tập ghép nhiều lần trước khi lấy String bằng toString().',
     ],
-    resources: ['string', 'builder'], words: [13, 14, 15, 9],
+    resources: ['stringVideo', 'string', 'builder'], words: [13, 14, 15, 9],
     tasks: ['Đọc phần equals và append', 'Dự đoán rồi chạy StringsLab.java', 'Shadowing mẫu String ba lượt', 'Ôn từ vựng trong buổi', 'Nộp test cuối ngày'],
     guide: {
       bridge: 'Buổi trước bạn theo dõi tham chiếu của mảng. Hôm nay phân biệt tham chiếu và nội dung khi so sánh String.',
       actions: [
-        'Đọc phần equals và append. Viết hai câu hỏi: x và y có trỏ cùng đối tượng không, và chúng có cùng nội dung không?',
+        'Xem video 文字列の比較, rồi đọc phần equals và append. Viết hai câu hỏi: x và y có trỏ cùng đối tượng không, và chúng có cùng nội dung không?',
         'Dùng 文字列, 不変 và 連結 để mô tả x, y và kết quả của concat. Đọc mỗi cụm thành tiếng.',
         'Áp dụng hai câu hỏi để dự đoán kết quả == và equals. Sau đó thử gọi concat với và không nhận kết quả.',
         'Đọc mẫu String theo từng cụm ba lượt trong 15 phút. Sau đó giải thích bằng ví dụ x và y vì sao ==, equals và concat cho các kết quả khác nhau.',
@@ -281,12 +305,12 @@ export const days = [
       'Khi bị hỏi sâu, lấy một dự đoán quan sát được: sửa mã nguồn có thay đổi đầu ra của java Class khi chưa biên dịch lại không?',
       'Sau lượt nói đầu, đối chiếu thuật ngữ và sửa một lỗi kỹ thuật cùng một câu tiếng Nhật.',
     ],
-    resources: ['compiler'], words: [1, 2, 3, 16, 17],
+    resources: ['compileVideo', 'compiler'], words: [1, 2, 3, 16, 17],
     tasks: ['Vẽ luồng chạy từ trí nhớ', 'Thí nghiệm xóa class rồi biên dịch lại', 'Nói 60–90 giây không nhìn ghi chú', 'Ôn từ vựng trong buổi', 'Nộp test cuối ngày'],
     guide: {
       bridge: 'Quay lại sơ đồ chạy Java của buổi đầu. Hôm nay thử xem bạn giải thích được bao nhiêu khi cất ghi chú.',
       actions: [
-        'Tự vẽ luồng chạy Java trước khi mở tài liệu javac. So sánh và đánh dấu bước hoặc thuật ngữ bạn quên.',
+        'Tự vẽ luồng chạy Java trước khi xem video và mở tài liệu javac. So sánh và đánh dấu bước hoặc thuật ngữ bạn quên.',
         'Nhìn hình vừa vẽ và gọi lại các từ 実行, コンパイル và 仮想マシン. Dùng 仕組み để nối thành một lời giải thích.',
         'Kiểm chứng một bước trong hình: đưa Hello.class ra khỏi thư mục, chạy java Hello rồi biên dịch lại.',
         'Dùng 15 phút nghe lại bài nói đầu tuần hoặc đọc mẫu. Sau đó cất ghi chú và giải thích luồng chạy trong 60–90 giây, kèm kết quả thí nghiệm.',
